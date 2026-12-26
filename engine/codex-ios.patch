@@ -2176,6 +2176,20 @@ index 05a1e2e..550efa4 100644
  struct ExtensionEchoContributor;
  
  #[test]
+diff --git a/codex-rs/core/src/unified_exec/async_watcher.rs b/codex-rs/core/src/unified_exec/async_watcher.rs
+index f30c750..453a81c 100644
+--- a/codex-rs/core/src/unified_exec/async_watcher.rs
++++ b/codex-rs/core/src/unified_exec/async_watcher.rs
+@@ -31,7 +31,8 @@ use codex_protocol::protocol::ExecCommandSource;
+ use codex_protocol::protocol::ExecOutputStream;
+ use codex_utils_path_uri::PathUri;
+ 
+-pub(crate) const TRAILING_OUTPUT_GRACE: Duration = Duration::from_millis(100);
++pub(crate) const TRAILING_OUTPUT_GRACE: Duration =
++    Duration::from_millis(if cfg!(target_os = "ios") { 1000 } else { 100 });
+ 
+ /// Upper bound for a single ExecCommandOutputDelta chunk emitted by unified exec.
+ ///
 diff --git a/codex-rs/core/src/unified_exec/errors.rs b/codex-rs/core/src/unified_exec/errors.rs
 index 8fa2ef7..d79371d 100644
 --- a/codex-rs/core/src/unified_exec/errors.rs
@@ -2200,6 +2214,20 @@ index 8fa2ef7..d79371d 100644
      )]
      StdinClosed,
      #[error("missing command line for unified exec request")]
+diff --git a/codex-rs/core/src/unified_exec/process_manager.rs b/codex-rs/core/src/unified_exec/process_manager.rs
+index 3dc3e97..4d50938 100644
+--- a/codex-rs/core/src/unified_exec/process_manager.rs
++++ b/codex-rs/core/src/unified_exec/process_manager.rs
+@@ -1576,7 +1576,8 @@ impl UnifiedExecProcessManager {
+         mut pause_state: Option<watch::Receiver<bool>>,
+         mut deadline: Instant,
+     ) -> HeadTailBuffer<MAX_BYTES> {
+-        const POST_EXIT_CLOSE_WAIT_CAP: Duration = Duration::from_millis(50);
++        const POST_EXIT_CLOSE_WAIT_CAP: Duration =
++            Duration::from_millis(if cfg!(target_os = "ios") { 1000 } else { 50 });
+ 
+         enum StopReason {
+             OutputClosed,
 diff --git a/codex-rs/exec-server/src/fs_sandbox.rs b/codex-rs/exec-server/src/fs_sandbox.rs
 index 89058f3..a4e9d0f 100644
 --- a/codex-rs/exec-server/src/fs_sandbox.rs
@@ -5339,10 +5367,10 @@ index 452e3ec..179116f 100644
          #[cfg(unix)]
 diff --git a/codex-rs/utils/pty/src/ios.rs b/codex-rs/utils/pty/src/ios.rs
 new file mode 100644
-index 0000000..ff8b6e9
+index 0000000..39f81f6
 --- /dev/null
 +++ b/codex-rs/utils/pty/src/ios.rs
-@@ -0,0 +1,394 @@
+@@ -0,0 +1,411 @@
 +//! ios_system command transport. Native jobs own their descriptors and command tree.
 +
 +use std::collections::HashMap;
@@ -5402,7 +5430,10 @@ index 0000000..ff8b6e9
 +    Ok((native, UnixStream::from_std(parent)?))
 +}
 +
-+fn read_output(mut stream: UnixStream, output: broadcast::Sender<Vec<u8>>) {
++fn read_output(
++    mut stream: UnixStream,
++    output: broadcast::Sender<Vec<u8>>,
++) -> tokio::task::JoinHandle<()> {
 +    tokio::spawn(async move {
 +        let mut bytes = vec![0; 8192];
 +        loop {
@@ -5415,7 +5446,7 @@ index 0000000..ff8b6e9
 +                Err(_) => break,
 +            }
 +        }
-+    });
++    })
 +}
 +
 +fn start_job(
@@ -5517,9 +5548,23 @@ index 0000000..ff8b6e9
 +    });
 +    let (stdout_tx, stdout_rx) = broadcast::channel(256);
 +    let (stderr_tx, stderr_rx) = broadcast::channel(256);
-+    read_output(reader, stdout_tx);
-+    read_output(error_reader, stderr_tx.clone());
-+    let exit_rx = wait_for_job(Arc::clone(&job), &stderr_tx, input_peer);
++    let readers = [
++        read_output(reader, stdout_tx),
++        read_output(error_reader, stderr_tx.clone()),
++    ];
++    let native_exit = wait_for_job(Arc::clone(&job), &stderr_tx, input_peer);
++    // The joined command has written everything. Report its exit only after that output was
++    // read: Codex waits just a few milliseconds for output that arrives after the exit.
++    let (exit_tx, exit_rx) = oneshot::channel();
++    tokio::spawn(async move {
++        let Ok(status) = native_exit.await else {
++            return;
++        };
++        for reader in readers {
++            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), reader).await;
++        }
++        let _ = exit_tx.send(status);
++    });
 +    let cancel_errors = stderr_tx.downgrade();
 +    drop(stderr_tx);
 +    Ok(spawn_from_driver(ProcessDriver {

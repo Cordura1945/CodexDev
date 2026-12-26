@@ -462,7 +462,17 @@ impl Git<'_> {
     fn status(&mut self, args: &[String]) -> Result<i32> {
         self.split(args, &["-u", "--untracked-files"], &["-s", "--short", "--porcelain", "-b", "--branch", "--ahead-behind", "-z"])?;
         let repo = self.repo()?;
-        let entries = ops::entries(&repo, self.value(&["-u", "--untracked-files"]).as_deref() == Some("all"))?;
+        let all = self.value(&["-u", "--untracked-files"]).as_deref() == Some("all");
+        let mut entries = ops::entries(&repo, all)?;
+        let mut typed = std::mem::take(&mut self.values);
+        typed.append(&mut self.paths);
+        let wanted: Vec<_> = self.relatives(&repo, &typed)?;
+        if !wanted.is_empty() && !wanted.iter().any(|p| p.is_empty()) {
+            // A new folder is one entry ("x/"), so a path inside it needs the full list.
+            if entries.iter().any(|x| x.path.ends_with('/') && wanted.iter().any(|p| p.len() > x.path.len() && p.starts_with(&x.path))) { entries = ops::entries(&repo, true)? }
+            let spec = git2::Pathspec::new(&wanted).map_err(e)?;
+            entries.retain(|x| spec.matches_path(Path::new(x.path.trim_end_matches('/')), git2::PathspecFlags::DEFAULT));
+        }
         let (branch, detached) = ops::head_name(&repo);
         let up = ops::upstream(&repo);
         if self.has(&["-s", "--short", "--porcelain", "-z"]) {

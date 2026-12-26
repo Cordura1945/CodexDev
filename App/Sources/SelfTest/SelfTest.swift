@@ -126,10 +126,19 @@ enum SelfTest {
         save(done: true)
     }
 
+    /// What the runner recorded for its newest processes, to explain a wrong exit code.
+    private static func exitCodes() -> String {
+        typealias Status = @convention(c) (Int32) -> Int32
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "ios_pidStatus") else { return "?" }
+        let status = unsafeBitCast(symbol, to: Status.self)
+        return (1...40).map { "\(status($0))" }.joined(separator: " ")
+    }
+
     /// The programs Codex relies on, each through the real tool runner.
     private static func shell(in project: URL) async {
         let cases: [(String, String)] = [
-            ("echo hallo | tr a-z A-Z", "HALLO"), ("printf 'c\\na\\nb\\n' | sort | head -2 | tail -1", "b"),
+            ("echo hallo | tr a-z A-Z", "HALLO"), ("echo hallo | tr a-z A-Z; echo $?", "HALLO\n0"), ("printf 'c\\na\\nb\\n' | sort | head -2 | tail -1", "b"),
+            ("echo hallo | cat", "hallo"), ("echo hallo | tr -d l", "hao"), ("false | true; echo $?; true | false; echo $?", "0\n1"),
             ("echo eins > a.txt; echo zwei >> a.txt; cat a.txt | wc -l | tr -d ' '", "2"),
             ("sed -n '2p' a.txt", "zwei"), ("grep -rn zwei . | cut -d: -f2", "2"), ("rg -n eins a.txt", "1:eins"),
             ("awk 'END{print NR*21}' a.txt", "42"), ("find . -name '*.txt' | xargs basename", "a.txt"),
@@ -141,7 +150,7 @@ enum SelfTest {
             ("printf hallo | shasum -a 256 | cut -c1-8", "d3751d33"), ("which sed >/dev/null && echo da", "da"),
             ("mktemp -d | grep -c tmp", "1"), ("git init -q && git config user.name T && git config user.email t@example.com && git add a.txt && git commit -qm eins && git log --format=%s", "eins"),
             ("echo drei >> a.txt; git diff | grep '^+drei'; git status --porcelain a.txt", "+drei\n M a.txt"),
-            ("cat <<EOF\n$((1+1))\nEOF", "2"), ("unbekannt_xyz; echo $?", "127"),
+            ("cat <<EOF\n$((1+1))\nEOF", "2"), ("unbekannt_xyz; echo $?", "127"), ("echo ende | tr a-z A-Z", "ENDE"),
         ]
         for (line, expected) in cases {
             let collected = Collector()
@@ -151,6 +160,7 @@ enum SelfTest {
             watchdog.cancel()
             let output = collected.text.trimmingCharacters(in: .whitespacesAndNewlines)
             check("shell: \(line)", status == 0 && output == expected || (expected == "127" && output.hasSuffix("127")), "\(status): \(output)")
+            if status != 0 { check("exit codes by process: \(line)", true, exitCodes()) }
         }
         // A long command can be stopped, and the shell works afterwards.
         let slow = ShellCommand(), began = Date()

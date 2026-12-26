@@ -44,6 +44,10 @@ fn everyday_work_matches_git() {
     write(&f, "x.log", "nein\n");
     ok(&f, "config|core.quotepath|false");
     same(&f, "status|--porcelain|--untracked-files=all");
+    same(&f, "status|--porcelain|a.txt");
+    same(&f, "status|--porcelain|--|ordner");
+    same(&f, "status|--porcelain|ordner/z b.txt");
+    same(&f, "status|--short|.");
     ok(&f, "add|.");
     same(&f, "ls-files");
     same(&f, "diff|--cached|--stat");
