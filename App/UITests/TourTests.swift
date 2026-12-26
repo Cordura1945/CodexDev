@@ -63,6 +63,18 @@ final class TourTests: XCTestCase {
         app.buttons["approve"].tap()
         wait(text("codexdev-42"), 60)
         picture("05-antwort")
+        text("Datei geändert").tap()
+        wait(text("Hallo aus Codex"))
+        picture("05b-unterschiede")
+        app.buttons["Fertig"].firstMatch.tap()
+
+        app.buttons["more"].tap()
+        wait(app.buttons["AGENTS.md"].firstMatch).tap()
+        let agents = wait(app.textViews["agents"])
+        agents.tap()
+        agents.typeText("# Wetterseite\n\nAntworte kurz.")
+        picture("05c-agents")
+        app.buttons["Sichern"].firstMatch.tap()
 
         app.buttons["options"].tap()
         wait(text("Gründlichkeit"))
@@ -70,6 +82,8 @@ final class TourTests: XCTestCase {
         app.buttons["Fertig"].tap()
 
         app.buttons["tab-Dateien"].tap()
+        wait(app.staticTexts["AGENTS.md"])
+        picture("06b-dateien")
         wait(app.staticTexts["hallo.txt"]).tap()
         wait(app.textViews.firstMatch)
         picture("07-editor")
@@ -97,6 +111,19 @@ final class TourTests: XCTestCase {
         app.buttons["tab-Git"].tap()
         wait(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Start'")).firstMatch)
         picture("10-git-verlauf")
+
+        // A no is a no: the file of this second conversation stays away.
+        app.buttons["Neue Sitzung"].tap()
+        let second = wait(app.descendants(matching: .any)["composer"].firstMatch)
+        second.tap()
+        second.typeText("Zweiter Versuch")
+        app.buttons["send"].tap()
+        wait(text("Befehl ausführen?"), 60)
+        app.buttons["Ablehnen"].tap()
+        wait(text("Dateien ändern?"), 60)
+        app.buttons["Ablehnen"].tap()
+        wait(text("Änderung abgelehnt"), 60)
+        picture("10b-abgelehnt")
 
         app.navigationBars.buttons.element(boundBy: 0).tap()
         wait(app.buttons["project-Wetterseite"])

@@ -145,9 +145,12 @@ enum SelfTest {
         ]
         for (line, expected) in cases {
             let collected = Collector()
-            let status = await ShellCommand().run(line, in: project) { collected.add($0) }
+            let command = ShellCommand()
+            let watchdog = Task { try await Task.sleep(for: .seconds(20)); check("shell: hangs: \(line)", false, collected.text); command.cancel() }
+            let status = await command.run(line, in: project) { collected.add($0) }
+            watchdog.cancel()
             let output = collected.text.trimmingCharacters(in: .whitespacesAndNewlines)
-            check("shell: \(line)", output == expected || (expected == "127" && output.hasSuffix("127")), "\(status): \(output)")
+            check("shell: \(line)", status == 0 && output == expected || (expected == "127" && output.hasSuffix("127")), "\(status): \(output)")
         }
         // A long command can be stopped, and the shell works afterwards.
         let slow = ShellCommand(), began = Date()

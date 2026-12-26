@@ -70,7 +70,7 @@ struct OAuthAttempt {
         if clientID == OAuthServer.firstClient { items["agent_name_hint"] = appName }
         if let idTokenHint { items["id_token_hint"] = idTokenHint }
         var parts = URLComponents(url: server.authorize, resolvingAgainstBaseURL: false)!
-        parts.percentEncodedQuery = Form.encode(items)
+        parts.percentEncodedQuery = FormBody.encode(items)
         return parts.url!
     }
 
@@ -97,7 +97,7 @@ struct OAuthAttempt {
     }
 }
 
-enum Form {
+enum FormBody {
     /// Strict percent-encoding: "+" and "&" in values must not change their meaning.
     static func encode(_ items: [String: String]) -> String {
         let plain = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
@@ -134,7 +134,7 @@ struct OAuthClient {
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.httpBody = Data(Form.encode(form).utf8)
+        request.httpBody = Data(FormBody.encode(form).utf8)
         let (data, response) = try await Self.session.data(for: request)
         return (JSON(data: data) ?? JSON(nil), (response as? HTTPURLResponse)?.statusCode ?? 0)
     }

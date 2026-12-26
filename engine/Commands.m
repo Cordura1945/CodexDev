@@ -14,7 +14,8 @@
 #import <JavaScriptCore/JavaScriptCore.h>
 #include "ios_system.h"
 
-extern int ios_execve(const char *, char *const[], char *[]);
+extern int ios_execv(const char *, char *const[]);
+extern int ios_pidStatus(pid_t);
 
 static NSString *text(const char *s) { return s ? ([NSString stringWithUTF8String:s] ?: @"") : @""; }
 static NSString *cwd_path(NSString *path) {
@@ -54,10 +55,10 @@ int codexdev_bash_main(int argc, char **argv) {
         if (strchr(argv[i], 'c')) { i++; break; }
     }
     for (; i < argc; i++) args[n++] = argv[i];
-    pid_t pid = ios_fork();
-    ios_execve("dash", args, environmentVariables(ios_currentPid()));
+    pid_t pid = ios_fork(); // copies this command's environment
+    ios_execv("dash", args);
     ios_waitpid(pid);
-    int status = ios_getCommandStatus();
+    int status = ios_pidStatus(pid);
     ios_releaseThreadId(pid);
     free(args);
     return status;

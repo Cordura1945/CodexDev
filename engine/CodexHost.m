@@ -112,6 +112,7 @@ int codexdev_start(const char *const *environment, const char *const *overrides,
 
 // Tool calls own a fresh ios_system session. They must not reuse the caller's terminal session.
 extern int ios_execve(const char *, char *const [], char *[]);
+extern int ios_pidStatus(pid_t);
 extern int ashell_register_owned_streams(FILE *, FILE *, FILE *, void **);
 extern void ashell_wait_owned_streams(void *);
 extern int ashell_cancel_owned_streams(void *);
@@ -200,7 +201,8 @@ static void *execute_tool(void *context) {
         ios_execve(call->argv[0], call->argv, call->env);
         ios_waitpid(pid);
         ashell_wait_owned_streams(registration);
-        call->status = atomic_load(&call->cancelled) ? 130 : ios_getCommandStatus();
+        // Not ios_getCommandStatus(): in a pipeline a late command could still write that one.
+        call->status = atomic_load(&call->cancelled) ? 130 : ios_pidStatus(pid);
         ios_releaseThreadId(pid);
 finished:
         pthread_mutex_lock(&call->lock);
