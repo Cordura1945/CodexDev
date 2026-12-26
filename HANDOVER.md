@@ -34,6 +34,10 @@ SwiftUI (App/Sources/Views)
 - **Ordner:** Projekte in `Documents/Projekte`, Codex in `Library/codex` (Sitzungen, `config.toml`, globale `AGENTS.md`), Anhänge in `Library/Attachments`, Protokoll in `Library/Logs/codex.log`. iOS ändert den Pfad der App gelegentlich; Sitzungen werden deshalb über den Projektnamen zugeordnet.
 - **Bestätigungen:** `untrusted` („Vor Änderungen fragen“) oder `never`. Codex' eigene Sandbox gibt es unter iOS nicht (`danger-full-access`); die Grenze ist die Sandbox der App.
 
+### Apps bauen
+
+`Workspace/Builder.swift` hält den Stand fest, sendet ihn, startet den Workflow, verfolgt ihn über GitHubs REST-API (`GitHub.swift`) und packt das Ergebnis mit `Zip.swift` nach `Ergebnisse/` aus. Das Token geht nur an `api.github.com`; bei der Weiterleitung zum Speicherserver wird es entfernt. Die Vorlagen liegen in `App/Resources/Templates`. `.github/workflows/templates.yml` baut jede davon wirklich. In der App zählt jeder Workflow mit `workflow_dispatch` und `upload-artifact`.
+
 ### Anmeldung
 
 `Account/OAuth.swift` setzt den [dokumentierten Ablauf](https://developers.openai.com/siwc/token-sharing-open-source) um: Systembrowser, PKCE, `state`, `nonce`, geprüfte Signatur des ID-Tokens, Rücksprung auf eine Loopback-Adresse, Registrierung der Installation über `dynamic_agent_client`. Tokens liegen im Schlüsselbund, nur auf diesem Gerät. Erneuert wird fünf Minuten vor Ablauf und nur einmal gleichzeitig, denn ein Refresh-Token gilt einmal. Codex bekommt das Zugriffstoken über eine Funktion im Speicher (`ACCESS_TOKEN`), nicht als Umgebungsvariable der Befehle. Der Provider `openai_chatgpt_plan` ist fest eingestellt, einen API-Schlüssel gibt es nirgends.

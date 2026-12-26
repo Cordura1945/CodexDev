@@ -13,6 +13,7 @@ CodexDEV ist ein unabhängiges Open-Source-Projekt und keine App von OpenAI.
 - **Modelle und Sitzungen:** Modell und Gründlichkeit wählen, Sitzungen suchen, fortsetzen, umbenennen, löschen und zusammenfassen.
 - **Projekte und Dateien:** anlegen, klonen, importieren, bearbeiten und ansehen. Die Ordner erscheinen auch in der Dateien-App.
 - **Git:** Status, Diffs, Vormerken, Commit, Branches, Verlauf, Holen und Senden über https.
+- **Apps bauen:** Ein Knopf macht aus dem Projekt auf GitHub eine IPA, APK oder EXE. Vorlagen, Repository, Fortschritt und Ergebnis sind in der App, Fehler gehen auf Wunsch direkt an Codex.
 - **Terminal:** dieselbe Shell mit denselben Befehlen, die Codex benutzt.
 - **AGENTS.md** je Projekt und für alle Projekte.
 
@@ -33,6 +34,16 @@ Voraussetzung: iPhone mit iOS 17 oder neuer.
 ## Anmelden
 
 „Mit ChatGPT anmelden“ öffnet die Anmeldeseite von OpenAI im Browser des Systems. Codex nutzt danach das Kontingent deines ChatGPT-Plans. Der Weg ist OpenAIs dokumentierte [Anmeldung für Open-Source-Apps](https://developers.openai.com/siwc/token-sharing-open-source); welche Konten und Pläne sie nutzen dürfen, legt OpenAI fest. CodexDEV kennt keine API-Schlüssel und wechselt nie auf eine Abrechnung nach Verbrauch.
+
+## Apps bauen
+
+iOS erlaubt keine Compiler, deshalb baut GitHub Actions. Einmal nötig:
+
+1. Wenn du willst, eine [kostenlose Organisation](https://github.com/account/organizations/new) nur für diese Apps.
+2. Ein [Fine-grained token](https://github.com/settings/personal-access-tokens/new): „Resource owner“ ist die Organisation, „Repository access“ steht auf „All repositories“, dazu „Actions“, „Administration“, „Contents“ und „Workflows“ mit „Read and write“.
+3. Beides in CodexDEV unter Einstellungen, „Git: Zugang“ eintragen.
+
+Danach im Projekt „Bauen“ öffnen und iPhone-App, Android-App oder Windows-Programm wählen. Builds in öffentlichen Repositorys sind kostenlos, private verbrauchen dein Freikontingent bei GitHub. Eine IPA muss vor der Installation signiert werden, eine APK trägt eine Testsignatur, eine EXE ist nicht signiert und löst unter Windows eine Warnung aus.
 
 ## Grenzen
 
