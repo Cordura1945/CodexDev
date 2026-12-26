@@ -31,7 +31,7 @@ final class ShellCommand: @unchecked Sendable {
         let environment = Folders.environment.map { "\($0)=\($1)" }
         lock.lock()
         if cancelled { lock.unlock(); close(pipes[0]); close(pipes[1]); close(null); return 130 }
-        let error = withCStrings(["/bin/sh", "-c", line]) { argv in
+        let error = withCStrings(["dash", "-c", line]) { argv in
             withCStrings(environment) { codex_ios_tool_start(folder.path, argv, $0, null, pipes[1], pipes[1], &handle) }
         }
         lock.unlock()

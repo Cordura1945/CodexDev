@@ -48,18 +48,21 @@ class Handler(BaseHTTPRequestHandler):
         items = body.get("input", [])
         outputs = [i for i in items if i.get("type") in ("function_call_output", "custom_tool_call_output")]
         tools = []
-        for t in body.get("tools", []):
+        # Newer models get their tools as the first input item ("Responses Lite") instead of the "tools" field.
+        specs = (body.get("tools") or []) + [t for i in items if i.get("type") == "additional_tools" for t in i.get("tools", [])]
+        for t in specs:
             tools.append(t.get("name") or t.get("type"))
             tools += [f"{t.get('name')}.{x.get('name')}" for x in t.get("tools", []) if isinstance(x, dict)]
         with LOCK:
             LOG.append({"model": body.get("model"), "store": body.get("store"), "stream": body.get("stream"),
-                        "tools": tools, "tool_specs": body.get("tools"), "outputs": outputs,
+                        "tools": tools, "tool_specs": specs, "outputs": outputs,
                         "user_agent": self.headers.get("User-Agent"), "originator": self.headers.get("originator")})
         last_user = max([n for n, i in enumerate(items) if i.get("role") == "user"], default=-1)
         step = len([i for i in items[last_user + 1:] if i.get("type", "").endswith("call_output")])
         user = json.dumps(items[last_user]) if last_user >= 0 else ""
         rid = f"resp_{len(LOG)}"
         events = [{"type": "response.created", "response": {"id": rid}}]
+        tools += [n.split(".", 1)[1] for n in tools if n.startswith("functions.")]
         shell = next((n for n in tools if n in ("exec_command", "shell_command", "shell", "local_shell")), None)
         if "nur text" in user.lower() or (step == 0 and not shell) or step >= 2:
             seen = json.dumps([o.get("output") for o in outputs], ensure_ascii=False)

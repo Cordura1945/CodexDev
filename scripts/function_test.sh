@@ -25,10 +25,11 @@ cp "$result" "$root/build/selftest.json" || true
 cp "$data/Library/Logs/codex.log" "$root/build/codex.log" 2>/dev/null || true
 curl -s "http://127.0.0.1:$port/_log" >"$root/build/mock-log.json" || true
 find ~/Library/Logs/DiagnosticReports -name 'CodexDEV*' -newer "$root/build/selftest.stderr" -exec cp {} "$root/build/" \; 2>/dev/null || true
-python3 - "$root/build/selftest.json" <<'P'
+python3 - "$root/build/selftest.json" "$root/build/mock-log.json" <<'P'
 import json, sys
 r = json.load(open(sys.argv[1]))
 for c in r["checks"]: print("ok    " if c["ok"] else "FAILED", c["name"], "--", c["detail"][:300].replace("\n", "\\n"))
 print({k: v for k, v in r.items() if k not in ("checks", "log", "notifications")})
+for x in json.load(open(sys.argv[2])): print("request:", x["model"], " ".join(x["tools"]), "| outputs:", json.dumps(x["outputs"])[:300])
 if not r.get("ok"): print(r.get("log", "")); sys.exit("function test failed" + ("" if r.get("done") else " (did not finish)"))
 P
