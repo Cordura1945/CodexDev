@@ -1,0 +1,123 @@
+import XCTest
+
+/// Walks through the app like a person would, against the stand-ins in tests/, and takes pictures on the way.
+/// scripts/ui_test.sh starts the stand-ins and collects the pictures.
+final class TourTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app.launchArguments = ["-demo", "http://127.0.0.1:18080/v1", "http://127.0.0.1:18081", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
+        app.launch()
+    }
+
+    private func picture(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.7)
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let folder = ProcessInfo.processInfo.environment["SHOTS"] { try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png")) }
+    }
+
+    @discardableResult
+    private func wait(_ element: XCUIElement, _ seconds: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        if !element.waitForExistence(timeout: seconds) {
+            picture("fehler")
+            XCTFail("missing: \(element)\n\(app.debugDescription.prefix(6000))", file: file, line: line)
+        }
+        return element
+    }
+    private func text(_ part: String) -> XCUIElement { app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
+
+    func testTour() {
+        launch(["-fresh"])
+        wait(app.buttons["signIn"])
+        picture("01-willkommen")
+        app.buttons["signIn"].tap()
+
+        wait(app.buttons["add"]).tap()
+        wait(app.buttons["Neues Projekt"].firstMatch).tap()
+        let name = wait(app.textFields["name"])
+        name.tap()
+        name.typeText("Wetterseite")
+        app.buttons["create"].tap()
+
+        let composer = wait(app.descendants(matching: .any)["composer"].firstMatch)
+        picture("02-neues-projekt")
+        composer.tap()
+        composer.typeText("Teste die Werkzeuge")
+        app.buttons["send"].tap()
+
+        // A command, then a change to a file; both only after a yes.
+        wait(text("Befehl ausführen?"), 60)
+        picture("03-befehl-bestaetigen")
+        app.buttons["approve"].tap()
+        wait(text("Dateien ändern?"), 60)
+        picture("04-aenderung-bestaetigen")
+        app.buttons["approve"].tap()
+        wait(text("codexdev-42"), 60)
+        picture("05-antwort")
+
+        app.buttons["options"].tap()
+        wait(text("Gründlichkeit"))
+        picture("06-modelle")
+        app.buttons["Fertig"].tap()
+
+        app.buttons["tab-Dateien"].tap()
+        wait(app.staticTexts["hallo.txt"]).tap()
+        wait(app.textViews.firstMatch)
+        picture("07-editor")
+        app.buttons["Schließen"].tap()
+
+        app.buttons["tab-Git"].tap()
+        wait(app.buttons["stageAll"])
+        picture("08-git")
+        app.buttons["stageAll"].tap()
+        let message = wait(app.descendants(matching: .any)["message"].firstMatch)
+        message.tap()
+        message.typeText("Erster Stand")
+        app.buttons["Commit"].tap()
+        // Without a name for commits Git says what is missing.
+        wait(app.alerts.firstMatch)
+        app.alerts.buttons["OK"].firstMatch.tap()
+
+        app.buttons["tab-Terminal"].tap()
+        let command = wait(app.textFields["command"])
+        command.tap()
+        command.typeText("git config --global user.name Test && git config --global user.email test@example.com && git commit -qm Start && git log --oneline | wc -l && ls\n")
+        wait(text("hallo.txt"))
+        picture("09-terminal")
+
+        app.buttons["tab-Git"].tap()
+        wait(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Start'")).firstMatch)
+        picture("10-git-verlauf")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        wait(app.buttons["project-Wetterseite"])
+        wait(text("Teste die Werkzeuge"))
+        picture("11-start")
+        app.buttons["settings"].tap()
+        wait(text("test@example.com"))
+        picture("12-einstellungen")
+        app.swipeUp()
+        app.swipeUp()
+        wait(app.buttons["Lizenzen"].firstMatch).tap()
+        wait(text("libgit2"))
+        app.terminate()
+
+        // A new start: signed in still, and the conversation is there again.
+        launch(["-AppleInterfaceStyle", "Dark", "-appearance", "dark"])
+        wait(text("Teste die Werkzeuge"), 60).tap()
+        wait(text("codexdev-42"), 60)
+        picture("13-fortgesetzt-dunkel")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        wait(app.buttons["project-Wetterseite"])
+        picture("14-start-dunkel")
+    }
+}

@@ -1,12 +1,17 @@
+#if DEBUG
 import Foundation
 
 /// The sign-in flow against tests/mock_oauth.py, which is as strict as OpenAI's documentation. It proves the app's side only:
 /// a real ChatGPT account has not been part of any automatic test.
 @MainActor
 enum SignInTest {
+    static func server(_ base: String) -> OAuthServer {
+        OAuthServer(authorize: URL(string: base + "/authorize")!, token: URL(string: base + "/token")!,
+                    discovery: URL(string: base + "/.well-known/openid-configuration")!, issuer: base)
+    }
+
     static func run(_ base: String, models: ModelEndpoint, check: (String, Bool, String) -> Void) async {
-        let server = OAuthServer(authorize: URL(string: base + "/authorize")!, token: URL(string: base + "/token")!,
-                                 discovery: URL(string: base + "/.well-known/openid-configuration")!, issuer: base)
+        let server = server(base)
         func fetch(_ path: String) async -> JSON {
             guard let (data, _) = try? await URLSession(configuration: .ephemeral).data(from: URL(string: base + path)!) else { return JSON(nil) }
             return JSON(data: data) ?? JSON(nil)
@@ -53,3 +58,4 @@ enum SignInTest {
         for name in ["tokens", "identity", "registration"] { try? Keychain.set(nil, for: "selftest.\(name)") }
     }
 }
+#endif

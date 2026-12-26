@@ -45,6 +45,10 @@ jobs:
         run: bash scripts/build_app.sh simulator
       - name: Codex starts and works through requests
         run: bash scripts/function_test.sh build/derived/Build/Products/Debug-iphonesimulator/CodexDEV.app
+      - name: A walk through the app
+        if: success() || failure()
+        run: bash scripts/ui_test.sh
+        env: { SHOTS_IN_LOG: "1" }
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -55,6 +59,8 @@ jobs:
             build/mock-log.json
             build/*.ips
             build/xcodebuild-simulator.log
+            build/uitest.log
+            build/shots/*.png
           retention-days: 14
 
   device:

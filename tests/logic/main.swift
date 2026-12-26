@@ -33,4 +33,13 @@ let input = Attachment.input("Sieh dir das an", [URL(fileURLWithPath: "/a/b c.pd
 let item: [String: Any] = ["type": "userMessage", "id": "u", "content": input]
 expect(ChatEntry(item: JSON(item))!.kind, .user("Sieh dir das an", attachments: ["/a/b c.pdf", "/a/bild.PNG"]), "attachments")
 
+// Hints on the approval card
+for line in ["rm -rf x", "ls && rm a", "find . -name x -delete", "git push", "git -C a push origin main", "git reset --hard", "git clean -fd", "git checkout -- a", "curl -s https://x", "cat ../a", "ls ~/x"] {
+    expect(Caution.about(line).isEmpty, false, "warns: \(line)")
+}
+for line in ["ls -la", "git status", "git commit -m 'push'", "npm run format", "git checkout main", "grep -rn term .", "sed -n 1,5p a.txt"] {
+    expect(Caution.about(line), [], "stays quiet: \(line)")
+}
+expect(ChatEntry(item: json(#"{"type":"commandExecution","id":"c","command":"dash -c 'ls -l'"}"#))!.kind, .command(line: "ls -l", cwd: "", output: "", exit: nil, seconds: nil), "dash is not shown")
+
 exit(failures == 0 ? 0 : 1)

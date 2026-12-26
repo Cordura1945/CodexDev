@@ -37,6 +37,8 @@ final class ChatSession: Identifiable {
     let project: URL
     private(set) var threadID: String?
     var title = ""
+    /// What the user has typed and not sent; it stays when the view goes away.
+    var draft = ""
     private(set) var entries: [ChatEntry] = []
     private(set) var plan: [PlanStep] = []
     private(set) var approvals: [Approval] = []

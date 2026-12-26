@@ -1,3 +1,5 @@
+import Foundation
+
 /// What Codex has to know about this device. Without it, it would try programs that iOS cannot run.
 enum Instructions {
     static let text = """
@@ -14,4 +16,25 @@ enum Instructions {
     - The user has their own Git view in the app. Commit or push only when asked to.
     """
     private static let commands = "awk, base64, basename, cat, chmod, cmp, comm, cp, curl, cut, date, diff, dirname, du, find, git, grep, gzip, head, ln, ls, md5, mkdir, mktemp, mv, nl, node, paste, rg, rm, sed, seq, shasum, sort, stat, tail, tar, tee, touch, tr, tree, uniq, wc, which, xargs"
+
+    static let writeAgents = """
+    Lies dieses Projekt und lege im Hauptordner eine AGENTS.md an: kurze Hinweise für Coding-Agenten zu Aufbau, wichtigen Dateien, Stil und Befehlen zum Bauen und Testen. Schreibe nur auf, was du im Projekt belegt findest, höchstens etwa 60 Zeilen.
+    """
+}
+
+/// Commands where the approval card says what is at stake. A hint for reading, not a protection: every command can be harmful.
+enum Caution {
+    private static let rules: [(String, String)] = [
+        (#"(^|[\s;&|(`])(rm|rmdir|unlink)\s"#, "Löscht Dateien. Das lässt sich nicht rückgängig machen."),
+        (#"\bfind\b.*\s-delete\b"#, "Löscht Dateien. Das lässt sich nicht rückgängig machen."),
+        (#"\bgit\s+(-\S+\s+\S+\s+)*push\b"#, "Lädt Commits auf den Git-Server hoch."),
+        (#"\bgit\s+(-\S+\s+\S+\s+)*(reset\s+.*--hard|clean\b|checkout\s+(.*\s)?--?\s|restore\b)"#, "Kann nicht gespeicherte Änderungen verwerfen."),
+        (#"\bcurl\b"#, "Greift auf das Internet zu."),
+        (#"(\.\./|Library/|~/|\$HOME)"#, "Greift womöglich auf Dateien außerhalb des Projekts zu."),
+    ]
+    static func about(_ line: String) -> [String] {
+        var out: [String] = []
+        for (pattern, text) in rules where !out.contains(text) && line.range(of: pattern, options: .regularExpression) != nil { out.append(text) }
+        return out
+    }
 }

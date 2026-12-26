@@ -47,6 +47,14 @@ final class Workbench {
         }
     }
 
+    @ObservationIgnored private var terminals: [String: Terminal] = [:]
+    func terminal(_ project: Project) -> Terminal {
+        if let known = terminals[project.id] { return known }
+        let new = Terminal(project: project.folder)
+        terminals[project.id] = new
+        return new
+    }
+
     func reloadProjects() { projects = Projects.all() }
 
     // MARK: Codex
@@ -103,6 +111,12 @@ final class Workbench {
         return session
     }
 
+    /// The conversation a project opens with: one that waits or runs, else the latest one, else a new one.
+    func currentSession(in project: Project) -> ChatSession {
+        let mine = open.filter { $0.project == project.folder }
+        return mine.first(where: \.waiting) ?? mine.first(where: \.running) ?? mine.last ?? newSession(in: project)
+    }
+
     func session(_ info: SessionInfo) throws -> ChatSession {
         if let session = session(info.id) { return session }
         guard let name = info.project, let project = projects.first(where: { $0.name == name }) else {
@@ -144,6 +158,7 @@ final class Workbench {
     func forget(project: Project) {
         for session in open where session.project == project.folder { let s = session; Task { await s.stop() } }
         open.removeAll { $0.project == project.folder }
+        terminals.removeValue(forKey: project.id)?.stop()
         reloadProjects()
     }
 
@@ -155,6 +170,8 @@ final class Workbench {
 
     private func notification(_ method: String, _ params: JSON) {
         session(params["threadId"].string)?.notification(method, params)
+        // While Codex works the screen stays on: a locked iPhone pauses the app after a short while.
+        if method == "turn/started" || method == "turn/completed" { UIApplication.shared.isIdleTimerDisabled = open.contains(where: \.running) }
         if method == "turn/completed" {
             if !open.contains(where: \.running) { releaseBackground() }
             reloadProjects()

@@ -62,7 +62,17 @@ targets:
       - name: Embed the engine
         basedOnDependencyAnalysis: false
         script: bash "$SRCROOT/../scripts/embed_frameworks.sh"
+  CodexDEVUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: CodexDEV }]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.codexdev.studio.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
 schemes:
   CodexDEV:
-    build: { targets: { CodexDEV: all } }
+    build: { targets: { CodexDEV: all, CodexDEVUITests: [test] } }
     run: { config: Debug }
+    test: { config: Debug, targets: [CodexDEVUITests] }

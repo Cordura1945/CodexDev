@@ -4,6 +4,11 @@ struct ProjectError: LocalizedError { let message: String; var errorDescription:
 
 struct Project: Identifiable, Hashable {
     let folder: URL
+    init(folder: URL, changed: Date? = nil) {
+        // One spelling, so that two references to a project are equal.
+        self.folder = URL(fileURLWithPath: Projects.plain(folder.path), isDirectory: true)
+        self.changed = changed
+    }
     var name: String { folder.lastPathComponent }
     var id: String { folder.path }
     var changed: Date?
@@ -85,11 +90,11 @@ enum Projects {
         return path[range.upperBound...].split(separator: "/").first.map(String.init)
     }
 
-    static func file(_ path: String, in project: URL) -> URL {
-        path.hasPrefix("/") ? URL(fileURLWithPath: path) : project.appendingPathComponent(path)
-    }
+    /// iOS knows its folders under two names: /private/var/… is /var/….
+    static func plain(_ path: String) -> String { path.hasPrefix("/private/var/") ? String(path.dropFirst("/private".count)) : path }
     /// A path as shown: relative inside the project, and otherwise recognisably outside.
     static func shown(_ path: String, in project: URL) -> String {
+        let path = plain(path)
         let root = project.path + "/"
         if path.hasPrefix(root) { return String(path.dropFirst(root.count)) }
         if path == project.path { return "." }
@@ -97,7 +102,7 @@ enum Projects {
         return path
     }
     static func isInside(_ path: String, _ project: URL) -> Bool {
-        let clean = URL(fileURLWithPath: path, relativeTo: project).standardizedFileURL.path
+        let clean = plain(URL(fileURLWithPath: path, relativeTo: project).standardizedFileURL.path)
         return clean == project.path || clean.hasPrefix(project.path + "/")
     }
 }

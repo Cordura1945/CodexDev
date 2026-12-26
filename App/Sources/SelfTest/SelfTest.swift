@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 
 /// The function test: starts the real app-server in this app, lets it work through requests against a stand-in for the
@@ -164,3 +165,4 @@ final class Collector: @unchecked Sendable {
     func add(_ s: String) { lock.lock(); parts += s; lock.unlock() }
     var text: String { lock.lock(); defer { lock.unlock() }; return parts }
 }
+#endif
