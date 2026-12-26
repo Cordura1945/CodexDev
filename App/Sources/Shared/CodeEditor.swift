@@ -84,9 +84,9 @@ final class LineNumberGutter: UIView {
     override func draw(_ rect: CGRect) {
         guard let textView else { return }
         let context = UIGraphicsGetCurrentContext()
-        UIColor.secondarySystemBackground.withAlphaComponent(0.6).setFill()
+        UIColor(Theme.raised).withAlphaComponent(0.6).setFill()
         context?.fill(bounds)
-        UIColor.separator.setFill()
+        UIColor(Theme.line).setFill()
         context?.fill(CGRect(x: bounds.width - 0.5, y: 0, width: 0.5, height: bounds.height))
 
         let layoutManager = textView.layoutManager

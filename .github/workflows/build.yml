@@ -1,7 +1,7 @@
 name: Build
 on:
   push:
-    branches: [main, bauen]
+    branches: [main]
     tags: ["v*"]
     paths-ignore: ["**.md", "docs/**"]
   pull_request:

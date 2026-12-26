@@ -70,7 +70,10 @@ struct ProjectView: View {
 
     // MARK: Menu
 
-    private func show(_ open: Bool) { withAnimation(.snappy(duration: 0.25)) { menu = open } }
+    private func show(_ open: Bool) {
+        if open { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } // the keyboard would cover half the menu
+        withAnimation(.snappy(duration: 0.25)) { menu = open }
+    }
 
     private var drawer: some View {
         GeometryReader { space in

@@ -34,7 +34,7 @@ enum Demo {
         let endpoint = ModelEndpoint(baseURL: all[i + 1])
         if all.contains("-fresh") {
             for name in ["tokens", "identity", "registration"] { try? Keychain.set(nil, for: "demo.\(name)") }
-            for folder in [Folders.projects, Folders.codexHome] { try? FileManager.default.removeItem(at: folder) }
+            for folder in [Folders.projects, Folders.codexHome, Folders.documents.appendingPathComponent(".gitconfig")] { try? FileManager.default.removeItem(at: folder) }
             if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         }
         // A stand-in for GitHub: `-github <address>`, with the API under /api.
