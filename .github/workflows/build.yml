@@ -57,3 +57,38 @@ jobs:
           name: engine-${{ matrix.platform }}
           path: build/engine/${{ matrix.platform }}
           retention-days: 7
+
+  function-test:
+    name: Function test (simulator)
+    needs: engine
+    if: always() && !cancelled()
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: engine-simulator, path: build/engine/simulator }
+      - name: Build the app
+        run: |
+          chmod -R u+rwx build/engine
+          bash scripts/fetch_frameworks.sh
+          python3 scripts/make_resources.py
+          which xcodegen || brew install xcodegen
+          (cd App && xcodegen generate)
+          set -o pipefail
+          xcodebuild -project App/CodexDEV.xcodeproj -scheme CodexDEV -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug -derivedDataPath build/derived build 2>&1 | tee build/xcodebuild.log | grep -E 'error:|warning: unre|BUILD|note: ' | head -60
+      - name: Codex starts and works through a request
+        run: bash scripts/function_test.sh build/derived/Build/Products/Debug-iphonesimulator/CodexDEV.app
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: function-test
+          path: |
+            build/selftest.*
+            build/codex.log
+            build/mock-log.json
+            build/*.ips
+            build/xcodebuild.log
+          retention-days: 14

@@ -4,7 +4,7 @@ import json, os, subprocess, sys, threading, queue, tempfile, pathlib
 binary, base = sys.argv[1], sys.argv[2]
 policy = sys.argv[3] if len(sys.argv) > 3 else "untrusted"
 home, work = tempfile.mkdtemp(), tempfile.mkdtemp()
-cfg = ['model="gpt-6.1-sol"', 'model_provider="openai_chatgpt_plan"', 'model_providers.openai_chatgpt_plan.name="ChatGPT plan"',
+cfg = ['model="gpt-5.5"', 'model_provider="openai_chatgpt_plan"', 'model_providers.openai_chatgpt_plan.name="ChatGPT plan"',
        f'model_providers.openai_chatgpt_plan.base_url="{base}"', 'model_providers.openai_chatgpt_plan.env_key="ACCESS_TOKEN"',
        'model_providers.openai_chatgpt_plan.wire_api="responses"', 'model_providers.openai_chatgpt_plan.requires_openai_auth=false',
        'model_providers.openai_chatgpt_plan.supports_websockets=false']
