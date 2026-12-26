@@ -23,6 +23,9 @@ targets:
       - Sources
       - path: Resources/Assets.xcassets
         optional: true
+      - path: Resources/Licenses
+        type: folder
+        buildPhase: resources
       - path: ../build/resources/commandDictionary.plist
         buildPhase: resources
       - path: ../build/resources/cacert.pem

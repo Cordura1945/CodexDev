@@ -1,0 +1,4 @@
+cacert.pem: Zertifikatsliste von Mozilla aus dem Paket certifi
+(https://github.com/certifi/python-certifi), unverändert.
+Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+Quelltext: https://github.com/certifi/python-certifi/blob/master/certifi/cacert.pem

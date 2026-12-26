@@ -1,0 +1,3 @@
+Editor, Syntaxfarben und Markdown-Darstellung stammen aus ClaudeDEV
+(https://github.com/Cordura1945/ClaudeDEV), GPL-2.0-or-later, und wurden für
+CodexDEV angepasst. Sie stehen hier unter GPL-3.0-or-later.
