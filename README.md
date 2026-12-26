@@ -19,7 +19,7 @@ CodexDEV ist ein unabhängiges Open-Source-Projekt und keine App von OpenAI.
 
 ## Stand
 
-Vorabversion 0.1.0. Geprüft ist sie bisher **nur im iOS-Simulator**, mit Testservern anstelle von Modell und ChatGPT-Anmeldung. Dort startet der echte Codex, fragt nach Bestätigung, führt Befehle aus, schreibt Dateien und setzt Sitzungen fort.
+Vorabversion 0.2.0. Geprüft ist sie bisher **nur im iOS-Simulator**, mit Testservern anstelle von Modell und ChatGPT-Anmeldung. Dort startet der echte Codex, fragt nach Bestätigung, führt Befehle aus, schreibt Dateien und setzt Sitzungen fort.
 
 **Noch nicht verifiziert:** Installation und Betrieb auf einem echten iPhone, die Anmeldung mit einem echten ChatGPT-Konto und Antworten eines echten Modells. Die vollständige Liste steht in [HANDOVER.md](HANDOVER.md#geprüft-und-nicht-geprüft).
 

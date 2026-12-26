@@ -157,6 +157,13 @@ final class TourTests: XCTestCase {
         go("allProjects")
         wait(app.buttons["project-Wetterseite"])
         picture("14-start-dunkel")
+        app.buttons["project-Wetterseite"].tap()
+        wait(app.buttons["Neue Sitzung"].firstMatch).tap()
+        wait(text("Wie kann ich dir heute helfen?"))
+        picture("15-chat-dunkel")
+        wait(app.buttons["menu"]).tap()
+        wait(app.buttons["agentsFile"])
+        picture("16-menue-dunkel")
     }
 
     /// From an empty project to a finished file: template, repository in an organization, a failed build that Codex looks at, a good one.

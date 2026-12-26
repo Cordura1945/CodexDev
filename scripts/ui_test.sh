@@ -10,7 +10,7 @@ print(found[0][1])')}
 mkdir -p build/shots
 rm -f build/shots/*.png
 python3 tests/mock_responses.py --port 18080 & server=$!
-python3 tests/mock_oauth.py --port 18081 & oauth=$!
+python3 tests/mock_oauth.py --port 18081 --any-host & oauth=$!
 python3 tests/mock_github.py --port 18082 & github=$!
 trap 'kill $server $oauth $github' EXIT
 status=0

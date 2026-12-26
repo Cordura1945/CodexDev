@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         first = q.get("client_id") == "dynamic_agent_client"
         problems = [n for n, ok in {
             "client_id": first or q.get("client_id") == CLIENT, "agent_name_hint": ("agent_name_hint" in q) == first,
-            "ext_agent_host_id": re.fullmatch(r"urn:uuid:[0-9a-f-]{36}", q.get("ext_agent_host_id", "")) and state["host"] in (None, q["ext_agent_host_id"]),
+            "ext_agent_host_id": re.fullmatch(r"urn:uuid:[0-9a-f-]{36}", q.get("ext_agent_host_id", "")) and (args.any_host or state["host"] in (None, q["ext_agent_host_id"])),
             "response_type": q.get("response_type") == "code", "redirect_uri": re.fullmatch(r"http://127\.0\.0\.1:\d+/auth/callback", q.get("redirect_uri", "")),
             "scope": q.get("scope") == SCOPE, "resource": q.get("resource") == "https://api.openai.com/v1", "state": len(q.get("state", "")) >= 32,
             "nonce": len(q.get("nonce", "")) >= 32, "code_challenge_method": q.get("code_challenge_method") == "S256", "code_challenge": len(q.get("code_challenge", "")) == 43,
@@ -98,4 +98,6 @@ class Handler(BaseHTTPRequestHandler):
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--port", type=int, default=18081)
-ThreadingHTTPServer(("127.0.0.1", p.parse_args().port), Handler).serve_forever()
+p.add_argument("--any-host", action="store_true", help="for the interface tests, which start as a new installation several times")
+args = p.parse_args()
+ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()

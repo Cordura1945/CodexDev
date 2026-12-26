@@ -1,6 +1,6 @@
 # Übergabe: CodexDEV
 
-Stand: 26. Dezember 2026, Version 0.1.0. Codex läuft nativ in der App, die Oberfläche ist vollständig, die unsignierte IPA wird automatisch gebaut. Auf einem echten iPhone lief die App noch nicht.
+Stand: 26. Dezember 2026, Version 0.2.0. Codex läuft nativ in der App, die Oberfläche ist vollständig, die unsignierte IPA wird automatisch gebaut. Auf einem echten iPhone lief die App noch nicht.
 
 ## Idee
 
@@ -54,6 +54,10 @@ GitHub Actions (`.github/workflows/build.yml`), bei jedem Push auf `main` außer
 
 Übersetztes Rust liegt im Cache. Ein Lauf ohne Cache braucht je Plattform rund 25 Minuten, mit Cache wenige. GitHub hat nicht immer einen freien Mac und bricht nach 15 Minuten Warten ab; dann hilft ein Start von Hand mit dem anderen `runner`.
 
+### Version veröffentlichen
+
+`MARKETING_VERSION` in `App/project.yml` und die Nennungen in README und HANDOVER anpassen, dann den Tag `v<Version>` setzen, mit Git oder über „Draft a new release“ auf GitHub. Der iPhone-Job baut und hängt die IPA an.
+
 ### Codex aktualisieren
 
 `engine/build.sh` nennt Version und Prüfsumme. Neue Quelle auspacken, `engine/codex-ios.patch` mit `git apply --3way` anwenden, Konflikte lösen, Patch neu schreiben, `scripts/rust_licenses.py` laufen lassen, Version anpassen. Der Port in a-Shell zieht oft zuerst nach und hilft bei Konflikten.
@@ -72,6 +76,7 @@ Editor, Syntaxfarben und Markdown-Darstellung (`App/Sources/Shared`), angepasst.
 | Anmeldung, Erneuerung, Abmeldung, falsche Antworten des Servers | geprüft gegen einen Test-Anmeldeserver | **nicht geprüft** |
 | Eingebaute Befehle (rund 25 Befehlszeilen) | geprüft | **nicht geprüft** |
 | Oberfläche: Projekt, Chat, Diff, Dateien, Editor, Git, Terminal, Einstellungen, hell und dunkel | geprüft mit Bildern | **nicht geprüft** |
+| Bauen: Vorlage, neues Repository in einer Organisation, Fortschritt, Fehler an Codex, fertige Datei | geprüft gegen ein nachgebautes GitHub | **nicht geprüft** |
 | Start der IPA nach dem Signieren mit Sideloadly oder AltStore | nicht möglich | **nicht geprüft** |
 
 Git (auch Holen und Senden über http) wird unter Linux gegen das echte `git` geprüft.
@@ -80,6 +85,7 @@ Nirgends geprüft, weder im Simulator noch auf einem Gerät:
 
 - ein echtes ChatGPT-Konto und ein echtes Modell. Ob OpenAI den Ablauf für dieses Konto und diesen Plan freigibt, zeigt erst die erste Anmeldung
 - Klonen, Holen und Senden aus der App heraus gegen einen echten Server (NSURLSession)
+- „Bauen“ aus der App heraus gegen das echte GitHub, mit echtem Token. Die drei Vorlagen selbst baut GitHub Actions wirklich; die fertigen Programme hat noch niemand gestartet
 - Anhänge, Import aus der Dateien-App und Rückfragen von Codex mit Auswahl
 - Verhalten beim Wechsel in den Hintergrund, Speicherbedarf und Wärme bei langen Aufgaben
 
@@ -100,3 +106,5 @@ Messwerte aus dem Simulator: Start von Codex 0,9 Sekunden, rund 45 MB Speicher, 
 - `libgit2` 2.0 kann kein SecureTransport mehr.
 - Im Simulator braucht die App eine Ad-hoc-Signatur, sonst gibt es keinen Schlüsselbund.
 - Die Funktionstests laufen gegen `tests/mock_responses.py` und `tests/mock_oauth.py`. Neuere Modelle bekommen ihre Werkzeuge als ersten Eintrag in `input` (`additional_tools`), nicht im Feld `tools`.
+- Das `tr` aus den ios_system-Paketen endet mit `pthread_exit(0)` und meldet keinen Status, die Shell sähe 130. `codexdev_tr_main` trägt den Erfolg vorher ein.
+- Das App-Icon und das Zeichen in der App (`WaveRing` in `Theme.swift`) benutzen dieselbe Formel. Wer `scripts/make_icon.py` ändert, ändert beides.
