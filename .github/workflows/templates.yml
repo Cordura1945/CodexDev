@@ -1,0 +1,42 @@
+# Builds the project templates the app offers under "Bauen", with the steps of their own workflows.
+name: Templates
+on:
+  push:
+    paths: ["App/Resources/Templates/**", ".github/workflows/templates.yml", "scripts/fill_template.sh"]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  ios:
+    name: Template iPhone
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/fill_template.sh ios "$PWD/out" "Meine Über-App" MeineUeberApp
+      - run: python3 scripts/run_workflow.py out
+  android:
+    name: Template Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/fill_template.sh android "$PWD/out" "Meine Über-App" MeineUeberApp
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.6.0" }
+      - run: python3 scripts/run_workflow.py out
+      - run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs out/ausgabe/*.apk
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2" dump badging out/ausgabe/*.apk | head -5
+  windows:
+    name: Template Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash scripts/fill_template.sh windows "$PWD/out" "Meine Über-App" MeineUeberApp
+      - uses: actions/setup-dotnet@v6
+        with: { dotnet-version: 10.0.x }
+      - run: python scripts/run_workflow.py out

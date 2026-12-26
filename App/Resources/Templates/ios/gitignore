@@ -1,0 +1,6 @@
+build/
+Payload/
+ausgabe/
+Ergebnisse/
+*.xcodeproj/
+.DS_Store
