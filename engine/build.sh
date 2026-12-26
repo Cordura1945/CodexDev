@@ -17,6 +17,12 @@ simulator) target=aarch64-apple-ios-sim sdk=iphonesimulator triple=arm64-apple-i
 *) echo "device or simulator" >&2; exit 2 ;;
 esac
 
+frameworks=$root/build/frameworks/ios_system.xcframework/$slice
+clang=(xcrun --sdk "$sdk" clang -target "$triple" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" -fobjc-arc -fmodules -Os -Wall
+  -I "$frameworks/ios_system.framework/Headers" -I "$here")
+# Seconds, against half an hour of Rust.
+"${clang[@]}" -fsyntax-only "$here/CodexHost.m" "$here/Commands.m"
+
 mkdir -p "$work" "$output"
 if [[ ! -f $work/codex.tar.gz ]]; then
   curl -fLsS --retry 3 "https://codeload.github.com/openai/codex/tar.gz/refs/tags/rust-v$version" -o "$work/codex.tar.gz.part"
@@ -38,12 +44,9 @@ export CARGO_PROFILE_RELEASE_LTO=${CODEXDEV_LTO:-off} CARGO_PROFILE_RELEASE_CODE
 export CARGO_PROFILE_RELEASE_OPT_LEVEL=s CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=none
 (cd "$work/source/codex-rs" && RUSTUP_TOOLCHAIN=$toolchain cargo build --locked --release --target "$target" -p codexdev-embedded)
 
-frameworks=$root/build/frameworks/ios_system.xcframework/$slice
 framework=$output/CodexCore.framework
 rm -rf "$framework" && mkdir -p "$framework/Headers" "$framework/Modules" "$framework/Licenses"
-xcrun --sdk "$sdk" clang -target "$triple" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" -fobjc-arc -fmodules -Os -Wall \
-  -I "$frameworks/ios_system.framework/Headers" -I "$here" \
-  -dynamiclib "$here/CodexHost.m" "$here/Commands.m" "$CARGO_TARGET_DIR/$target/release/libcodexdev_embedded.a" \
+"${clang[@]}" -dynamiclib "$here/CodexHost.m" "$here/Commands.m" "$CARGO_TARGET_DIR/$target/release/libcodexdev_embedded.a" \
   -F "$frameworks" -framework ios_system -framework UIKit -framework Foundation -framework CoreFoundation \
   -framework Security -framework SystemConfiguration -framework JavaScriptCore \
   -lobjc -lc++ -lz -liconv -Wl,-dead_strip -Wl,-S -Wl,-install_name,@rpath/CodexCore.framework/CodexCore \

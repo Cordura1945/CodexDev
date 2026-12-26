@@ -521,7 +521,7 @@ int codexdev_node_main(int argc, char **argv) {
             BOOL ok = fwrite(d.bytes, 1, d.length, f) == d.length;
             return fclose(f) == 0 && ok;
         };
-        host[@"kind"] = ^{ NSString *path = [JSContext currentArguments].firstObject.toString; BOOL d = NO; return [files fileExistsAtPath:path isDirectory:&d] ? (d ? @"d" : @"f") : @""; };
+        host[@"kind"] = ^{ NSString *path = [(JSValue *)[JSContext currentArguments].firstObject toString]; BOOL d = NO; return [files fileExistsAtPath:path isDirectory:&d] ? (d ? @"d" : @"f") : @""; };
         host[@"size"] = ^(NSString *path) { return [files attributesOfItemAtPath:path error:nil][NSFileSize] ?: @0; };
         host[@"list"] = ^id(NSString *path) { return [[files contentsOfDirectoryAtPath:path error:nil] sortedArrayUsingSelector:@selector(compare:)] ?: NSNull.null; };
         host[@"mkdir"] = ^BOOL(NSString *path) { return ![files fileExistsAtPath:path] && [files createDirectoryAtPath:path withIntermediateDirectories:YES attributes:nil error:nil]; };
