@@ -46,19 +46,26 @@ extension View {
 
 /// The outline of eight overlapping circles, as in the app icon (scripts/make_icon.py).
 struct WaveRing: Shape {
+    /// The distance from the centre, for a ring of size 1.
+    private static func radius(_ angle: Double) -> Double {
+        let distance = 0.64, circle = 0.36
+        let part: Double = 2 * Double.pi / 8
+        let a: Double = (angle + part / 2).truncatingRemainder(dividingBy: part) - part / 2
+        let across: Double = distance * sin(a)
+        return distance * cos(a) + (circle * circle - across * across).squareRoot()
+    }
     func path(in rect: CGRect) -> Path {
-        let d = 0.64, r = 0.36, part = 2 * Double.pi / 8, size = min(rect.width, rect.height) / 2
-        return Path { p in
-            for i in 0..<360 {
-                let angle = Double(i) * .pi / 180
-                let a = (angle + part / 2).truncatingRemainder(dividingBy: part) - part / 2
-                let radius = (d * cos(a) + (r * r - pow(d * sin(a), 2)).squareRoot()) * size
-                let turned = angle + 11 * .pi / 180
-                let point = CGPoint(x: rect.midX + radius * cos(turned), y: rect.midY + radius * sin(turned))
-                if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
-            }
-            p.closeSubpath()
+        let size: Double = Double(min(rect.width, rect.height)) / 2
+        let points: [CGPoint] = (0..<360).map { (i: Int) -> CGPoint in
+            let angle: Double = Double(i) * Double.pi / 180
+            let turned: Double = angle + 11 * Double.pi / 180
+            let radius: Double = Self.radius(angle) * size
+            return CGPoint(x: Double(rect.midX) + radius * cos(turned), y: Double(rect.midY) + radius * sin(turned))
         }
+        var path = Path()
+        path.addLines(points)
+        path.closeSubpath()
+        return path
     }
 }
 
