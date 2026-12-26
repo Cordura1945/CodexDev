@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "app.main"
     compileSdk = 37
+    compileSdkMinor = 1
     defaultConfig {
         applicationId = "app.codexdev.__LOWER__"
         minSdk = 26

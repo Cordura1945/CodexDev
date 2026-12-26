@@ -30,6 +30,9 @@ targets:
         buildPhase: resources
       - path: ../build/resources/cacert.pem
         buildPhase: resources
+      - path: Resources/Templates
+        type: folder
+        buildPhase: resources
       # Empty files: they only tell the shell which command names exist.
       - path: ../build/resources/bin
         type: folder

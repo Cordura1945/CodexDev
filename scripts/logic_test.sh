@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp -d)
-"${SWIFTC:-swiftc}" -o "$out/logic" App/Sources/Engine/JSON.swift App/Sources/Chat/ChatEntry.swift App/Sources/Chat/Instructions.swift tests/logic/*.swift
+"${SWIFTC:-swiftc}" -o "$out/logic" App/Sources/Engine/JSON.swift App/Sources/Chat/ChatEntry.swift App/Sources/Chat/Instructions.swift App/Sources/Workspace/GitHub.swift App/Sources/Workspace/Templates.swift tests/logic/*.swift
 "$out/logic"

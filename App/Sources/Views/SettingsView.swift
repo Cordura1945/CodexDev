@@ -44,8 +44,9 @@ struct SettingsView: View {
                         Button("Token löschen", role: .destructive) { do { try settings.setGitToken(nil) } catch { problem = error.localizedDescription } }
                         Toggle("Auch Codex und Terminal dürfen es nutzen", isOn: $settings.commandsMayPush)
                     }
+                    TextField("Organisation für neue Apps (freiwillig)", text: $settings.buildOwner).textInputAutocapitalization(.never).autocorrectionDisabled()
                     Link("Token bei GitHub anlegen", destination: URL(string: "https://github.com/settings/personal-access-tokens/new")!)
-                } header: { Text("Git: Zugang") } footer: { Text("Am besten ein „Fine-grained token“ nur für die nötigen Repositorys, mit „Contents: Read and write“. Es liegt im Schlüsselbund dieses iPhones.") }
+                } header: { Text("Git: Zugang") } footer: { Text("Lege ein „Fine-grained token“ an. Zum Holen und Senden reicht „Contents“. Zum Bauen braucht es bei „Repository permissions“ auch „Actions“, „Workflows“ und „Administration“ (zum Anlegen neuer Repositorys), jeweils „Read and write“. Bei „Resource owner“ wählst du die Organisation, bei „Repository access“ dann „All repositories“. Das Token liegt im Schlüsselbund dieses iPhones, Codex bekommt es nie zu sehen.") }
 
                 Section("Darstellung") {
                     Picker("Farben", selection: $settings.appearance) { Text("Wie iOS").tag("system"); Text("Hell").tag("light"); Text("Dunkel").tag("dark") }.pickerStyle(.segmented)

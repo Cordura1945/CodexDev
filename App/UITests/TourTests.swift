@@ -11,7 +11,7 @@ final class TourTests: XCTestCase {
     }
 
     private func launch(_ extra: [String] = []) {
-        app.launchArguments = ["-demo", "http://127.0.0.1:18080/v1", "http://127.0.0.1:18081", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
+        app.launchArguments = ["-demo", "http://127.0.0.1:18080/v1", "http://127.0.0.1:18081", "-github", "http://127.0.0.1:18082", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
         app.launch()
     }
 
@@ -146,5 +146,61 @@ final class TourTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         wait(app.buttons["project-Wetterseite"])
         picture("14-start-dunkel")
+    }
+
+    /// From an empty project to a finished file: template, repository in an organization, a failed build that Codex looks at, a good one.
+    func testBuild() {
+        launch(["-fresh"])
+        wait(app.buttons["signIn"]).tap()
+        wait(app.buttons["add"]).tap()
+        wait(app.buttons["Neues Projekt"].firstMatch).tap()
+        let name = wait(app.textFields["name"])
+        name.tap()
+        name.typeText("Rechner")
+        app.buttons["create"].tap()
+        wait(app.descendants(matching: .any)["composer"].firstMatch)
+        app.buttons["tab-Terminal"].tap()
+        let command = wait(app.textFields["command"])
+        command.tap()
+        command.typeText("git config --global user.name Test && git config --global user.email test@example.com && echo gemacht\n")
+        wait(app.staticTexts["gemacht"])
+
+        app.buttons["tab-Bauen"].tap()
+        wait(app.buttons["kind-windows"])
+        picture("20-bauen")
+        app.buttons["kind-windows"].tap()
+        wait(app.buttons["newRepository"]).tap()
+        let owner = wait(app.textFields["owner"])
+        owner.tap()
+        owner.typeText("Test-Apps")
+        picture("21-repository")
+        app.buttons["createRepository"].tap()
+        wait(app.buttons["build"])
+        picture("22-bereit")
+        app.buttons["build"].tap()
+        wait(app.buttons["Senden und bauen"].firstMatch).tap()
+        wait(text("Programm bauen"), 60)
+        picture("23-laeuft")
+        wait(app.buttons["repair"], 60)
+        picture("24-fehler")
+        app.buttons["repair"].tap()
+        wait(text("error CS1002"), 60)
+        picture("25-an-codex")
+        wait(text("Befehl ausführen?"), 60)
+        app.buttons["approve"].tap()
+        wait(text("Dateien ändern?"), 60)
+        app.buttons["approve"].tap()
+        wait(text("codexdev-42"), 60)
+
+        app.buttons["tab-Bauen"].tap()
+        wait(app.buttons["build"]).tap()
+        wait(app.buttons["Senden und bauen"].firstMatch).tap()
+        wait(app.buttons["fetch"], 90)
+        picture("26-erfolg")
+        app.buttons["fetch"].tap()
+        wait(app.buttons["result-Rechner.exe"], 30)
+        picture("27-datei")
+        app.buttons["tab-Git"].tap()
+        wait(text("Alles festgehalten"))
     }
 }

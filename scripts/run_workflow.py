@@ -19,9 +19,11 @@ while i < len(lines):
         steps.append(command)
     i += 1
 assert steps
+# On Windows a plain "bash" is the one of WSL.
+bash = r"C:\Program Files\Git\bin\bash.exe" if sys.platform == "win32" else "bash"
 for command in steps:
     print("+", command, flush=True)
-    subprocess.run(["bash", "-eo", "pipefail", "-c", command], cwd=folder, check=True)
+    subprocess.run([bash, "-eo", "pipefail", "-c", command], cwd=folder, check=True)
 found = [p for p in (folder / "ausgabe").iterdir() if p.suffix in (".ipa", ".apk", ".exe")]
 assert len(found) == 1 and found[0].stat().st_size > 10_000, found
 print("built", found[0].name, found[0].stat().st_size)

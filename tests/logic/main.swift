@@ -42,4 +42,36 @@ for line in ["ls -la", "git status", "git commit -m 'push'", "npm run format", "
 }
 expect(ChatEntry(item: json(#"{"type":"commandExecution","id":"c","command":"dash -c 'ls -l'"}"#))!.kind, .command(line: "ls -l", cwd: "", output: "", exit: nil, seconds: nil), "dash is not shown")
 
+// Building on GitHub
+expect(Templates.identifier("Meine Über-App 2"), "MeineUeberApp2", "identifier")
+expect(Templates.identifier("2048"), "App2048", "identifier starts with a letter")
+expect(Templates.identifier("日本"), "App1", "identifier without usable letters")
+expect(Templates.identifier("Café crème"), "CafeCreme", "accents")
+expect(Templates.display(#"Tom & "Jerry" <$(x)>\"#), "Tom  Jerry x", "name is safe in source code")
+expect(Repository.name(for: "Meine Über-App!"), "Meine-Ueber-App", "repository name")
+let web = URL(string: "https://github.com")!
+expect(Repository(remote: "https://github.com/CodexDev-Output/a.b.git", web: web)?.path, "CodexDev-Output/a.b", "remote")
+expect(Repository(remote: "https://gitlab.com/a/b", web: web), nil, "another server")
+expect(Repository(remote: "https://github.com/a/b/c", web: web), nil, "no repository")
+let rawLog = "\u{FEFF}2026-12-26T12:00:00.0000000Z ##[group]Run x\n2026-12-26T12:00:01.0000000Z \u{1B}[31mA.cs(9,5): error CS1002: ; expected\u{1B}[0m\r\n2026-12-26T12:00:02.0000000Z ok\n2026-12-26T12:00:02.0000000Z ##[error]Process completed with exit code 1.\n"
+expect(BuildLog.clean(rawLog).components(separatedBy: "\n")[1], "A.cs(9,5): error CS1002: ; expected", "log without times and colours")
+expect(BuildLog.excerpt(BuildLog.clean(rawLog)).hasPrefix("A.cs(9,5): error CS1002"), true, "excerpt starts at the error")
+expect(BuildLog.excerpt((1...200).map { "zeile \($0)" }.joined(separator: "\n")).hasSuffix("zeile 200"), true, "excerpt without errors is the end")
+expect(BuildLog.excerpt("").isEmpty, true, "empty log")
+expect(GitHub.explain(422, json(#"{"message":"x","errors":[{"message":"name already exists on this account"}]}"#)), "Ein Repository mit diesem Namen gibt es dort schon.", "name taken")
+let templates = URL(fileURLWithPath: "App/Resources/Templates")
+for kind in AppKind.allCases {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("Meine Über-App")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try "eigene".write(to: folder.appendingPathComponent("AGENTS.md"), atomically: true, encoding: .utf8)
+    expect(Templates.fits(folder), true, "\(kind): empty project")
+    try Templates.write(kind, to: folder, from: templates)
+    expect(Templates.fits(folder), false, "\(kind): no longer empty")
+    expect(Templates.workflows(folder), ["build.yml"], "\(kind): workflow found")
+    expect(try String(contentsOf: folder.appendingPathComponent("AGENTS.md"), encoding: .utf8), "eigene", "\(kind): own file kept")
+    let left = (FileManager.default.subpaths(atPath: folder.path) ?? []).filter { $0.contains("__") || ((try? String(contentsOf: folder.appendingPathComponent($0), encoding: .utf8)) ?? "").contains("__") }
+    expect(left, [], "\(kind): everything filled in")
+    try FileManager.default.removeItem(at: folder.deletingLastPathComponent())
+}
+
 exit(failures == 0 ? 0 : 1)

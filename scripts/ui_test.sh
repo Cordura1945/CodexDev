@@ -11,7 +11,8 @@ mkdir -p build/shots
 rm -f build/shots/*.png
 python3 tests/mock_responses.py --port 18080 & server=$!
 python3 tests/mock_oauth.py --port 18081 & oauth=$!
-trap 'kill $server $oauth' EXIT
+python3 tests/mock_github.py --port 18082 & github=$!
+trap 'kill $server $oauth $github' EXIT
 status=0
 TEST_RUNNER_SHOTS=$PWD/build/shots xcodebuild test -project App/CodexDEV.xcodeproj -scheme CodexDEV -destination "id=$device" -derivedDataPath build/derived \
   -parallel-testing-enabled NO >build/uitest.log 2>&1 || status=$?

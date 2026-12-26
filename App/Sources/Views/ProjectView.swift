@@ -1,8 +1,8 @@
 import SwiftUI
 
 struct ProjectView: View {
-    enum Tab: String, CaseIterable { case codex = "Codex", files = "Dateien", git = "Git", terminal = "Terminal"
-        var symbol: String { switch self { case .codex: "chevron.right"; case .files: "folder"; case .git: "arrow.triangle.branch"; case .terminal: "terminal" } }
+    enum Tab: String, CaseIterable { case codex = "Codex", files = "Dateien", git = "Git", build = "Bauen", terminal = "Terminal"
+        var symbol: String { switch self { case .codex: "chevron.right"; case .files: "folder"; case .git: "arrow.triangle.branch"; case .build: "hammer"; case .terminal: "terminal" } }
     }
     let project: Project
     @State var session: ChatSession
@@ -19,7 +19,7 @@ struct ProjectView: View {
                     Button { tab = one } label: {
                         VStack(spacing: 6) {
                             HStack(spacing: 5) {
-                                Text(one.rawValue).font(.subheadline.weight(tab == one ? .bold : .medium))
+                                Text(one.rawValue).font(.subheadline.weight(tab == one ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.75)
                                 if one == .codex, session.running, tab != .codex { LiveDot() }
                                 if one == .codex, session.waiting, tab != .codex { Image(systemName: "hand.raised.fill").imageScale(.small).foregroundStyle(Theme.warning) }
                             }
@@ -36,6 +36,7 @@ struct ProjectView: View {
             case .codex: ChatView(session: session, project: project) { agents = true }.id(session.id)
             case .files: FilesView(project: project, revision: revision)
             case .git: GitView(project: project, revision: revision)
+            case .build: BuildView(builder: bench.builder(project), session: session, revision: revision) { tab = .codex }
             case .terminal: TerminalView(terminal: bench.terminal(project), codexWorks: bench.open.contains(where: \.running))
             }
         }

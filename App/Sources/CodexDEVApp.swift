@@ -37,6 +37,13 @@ enum Demo {
             for folder in [Folders.projects, Folders.codexHome] { try? FileManager.default.removeItem(at: folder) }
             if let id = Bundle.main.bundleIdentifier { UserDefaults.standard.removePersistentDomain(forName: id) }
         }
+        // A stand-in for GitHub: `-github <address>`, with the API under /api.
+        if let g = all.firstIndex(of: "-github"), g + 1 < all.count, let web = URL(string: all[g + 1]) {
+            GitHub.web = web
+            GitHub.api = web.appendingPathComponent("api")
+            Settings.shared.gitHost = GitHub.host
+            try? Settings.shared.setGitToken("geheim")
+        }
         let account = Account(server: SignInTest.server(all[i + 2]), endpoint: endpoint, keychainPrefix: "demo")
         account.openBrowser = { url in Task { _ = try? await URLSession(configuration: .ephemeral).data(from: url) } }
         return Workbench(endpoint: endpoint, account: account)

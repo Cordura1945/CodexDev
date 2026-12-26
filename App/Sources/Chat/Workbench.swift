@@ -55,6 +55,14 @@ final class Workbench {
         return new
     }
 
+    @ObservationIgnored private var builders: [String: Builder] = [:]
+    func builder(_ project: Project) -> Builder {
+        if let known = builders[project.id] { return known }
+        let new = Builder(project: project)
+        builders[project.id] = new
+        return new
+    }
+
     func reloadProjects() { projects = Projects.all() }
 
     // MARK: Codex
@@ -159,6 +167,7 @@ final class Workbench {
         for session in open where session.project == project.folder { let s = session; Task { await s.stop() } }
         open.removeAll { $0.project == project.folder }
         terminals.removeValue(forKey: project.id)?.stop()
+        builders.removeValue(forKey: project.id)?.stop()
         reloadProjects()
     }
 
