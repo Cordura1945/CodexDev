@@ -61,7 +61,12 @@ struct SignInButton: View {
     }
 }
 
-struct Place: Hashable { let project: Project; let session: ObjectIdentifier? }
+struct Place: Hashable {
+    let project: Project
+    let session: ChatSession
+    static func == (a: Place, b: Place) -> Bool { a.project.id == b.project.id && a.session === b.session }
+    func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(session)) }
+}
 
 struct HomeView: View {
     @Environment(Workbench.self) private var bench
@@ -87,7 +92,7 @@ struct HomeView: View {
                 if let busy { Section { HStack(spacing: 10) { LiveDot(); Text(busy).foregroundStyle(Theme.muted) } }.listRowBackground(Theme.surface) }
                 Section("Projekte") {
                     ForEach(bench.projects) { project in
-                        Button { path.append(Place(project: project, session: nil)) } label: { row(project) }
+                        Button { enter(project) } label: { row(project) }
                             .contextMenu {
                                 Button { name = project.name; renaming = project } label: { Label("Umbenennen", systemImage: "pencil") }
                                 Button(role: .destructive) { deleting = project } label: { Label("Löschen", systemImage: "trash") }
@@ -123,15 +128,15 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(for: Place.self) { place in
-                ProjectView(project: place.project, session: bench.open.first { ObjectIdentifier($0) == place.session } ?? bench.currentSession(in: place.project))
+                ProjectView(project: place.project, session: place.session)
             }
             .refreshable { bench.reloadProjects(); await bench.loadHistory() }
         }
         .task { bench.reloadProjects(); await bench.loadHistory() }
         .onChange(of: path) { if path.isEmpty { bench.reloadProjects(); Task { await bench.loadHistory() } } }
         .sheet(isPresented: $settings) { SettingsView() }
-        .sheet(isPresented: $creating) { NewProject { path = [Place(project: $0, session: nil)] } }
-        .sheet(isPresented: $cloning) { CloneProject { path = [Place(project: $0, session: nil)] } }
+        .sheet(isPresented: $creating) { NewProject { enter($0) } }
+        .sheet(isPresented: $cloning) { CloneProject { enter($0) } }
         .sheet(isPresented: $allSessions) { SessionList(project: nil) { show($0) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.folder]) { result in
             attempt($problem) {
@@ -139,7 +144,7 @@ struct HomeView: View {
                 defer { busy = nil }
                 let new = try await Projects.importFolder(try result.get())
                 bench.reloadProjects()
-                path = [Place(project: new, session: nil)]
+                enter(new)
             }
         }
         .alert("Projekt umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { project in
@@ -171,8 +176,9 @@ struct HomeView: View {
     private func open(_ info: SessionInfo) { do { show(try bench.session(info)) } catch { problem = error.localizedDescription } }
     private func show(_ session: ChatSession) {
         guard let project = bench.projects.first(where: { $0.folder == session.project }) else { return }
-        path = [Place(project: project, session: ObjectIdentifier(session))]
+        path = [Place(project: project, session: session)]
     }
+    private func enter(_ project: Project) { path = [Place(project: project, session: bench.currentSession(in: project))] }
 }
 
 struct NewProject: View {

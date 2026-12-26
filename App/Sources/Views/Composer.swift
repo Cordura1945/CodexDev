@@ -176,7 +176,8 @@ enum AttachmentStore {
     static func picture(_ data: Data, name: String) async throws -> URL { try await Task.detached { try save(data, name) }.value }
 
     private static func place(_ name: String) -> URL {
-        Folders.attachments.appendingPathComponent(UUID().uuidString.prefix(8) + "-" + name.replacingOccurrences(of: "/", with: "-").suffix(100))
+        let clean = name.replacingOccurrences(of: "/", with: "-").suffix(100)
+        return Folders.attachments.appendingPathComponent("\(UUID().uuidString.prefix(8))-\(clean)")
     }
     /// As a JPEG no larger than the models look at; that also drops the place where a photo was taken.
     private static func save(_ data: Data, _ name: String) throws -> URL {

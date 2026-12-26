@@ -2,16 +2,22 @@ import SwiftUI
 
 @main
 struct CodexDEVApp: App {
+    #if DEBUG
+    private static let bench = Demo.bench() ?? Workbench()
+    #else
+    private static let bench = Workbench()
+    #endif
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG
             if let endpoint = SelfTest.endpoint {
                 ProgressView("Funktionstest").task { await SelfTest.run(endpoint) }
             } else {
-                RootView(bench: Demo.bench() ?? Workbench())
+                RootView(bench: Self.bench)
             }
             #else
-            RootView(bench: Workbench())
+            RootView(bench: Self.bench)
             #endif
         }
     }
