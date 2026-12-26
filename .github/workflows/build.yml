@@ -5,10 +5,13 @@ on:
     paths-ignore: ["**.md", "docs/**"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      # GitHub sometimes has no Mac of one kind free and gives up after 15 minutes.
+      runner: { type: choice, options: [macos-15, macos-26], default: macos-26 }
 permissions:
   contents: read
 concurrency:
-  group: codexdev-${{ github.ref }}
+  group: codexdev-${{ github.ref }}-${{ inputs.runner }}
   # The latest state counts; finished crates are cached all the same.
   cancel-in-progress: false
 jobs:
@@ -25,11 +28,17 @@ jobs:
 
   simulator:
     name: Function test (simulator)
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      - name: Newest Xcode of this Mac
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9.]+\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
       - uses: ./.github/actions/engine
         with: { platform: simulator }
       - name: Build the app
@@ -51,11 +60,17 @@ jobs:
   device:
     name: iPhone build (unsigned IPA)
     needs: simulator
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
+      - name: Newest Xcode of this Mac
+        run: |
+          newest=$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9.]+\.app$' | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+          xcrun simctl list runtimes
       - uses: ./.github/actions/engine
         with: { platform: device }
       - name: Build the app
