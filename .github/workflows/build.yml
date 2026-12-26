@@ -1,0 +1,59 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  engine:
+    name: Codex (${{ matrix.platform }})
+    runs-on: macos-26
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [simulator, device]
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - id: built
+        uses: actions/cache@v4
+        with:
+          path: build/engine/${{ matrix.platform }}
+          key: engine-${{ matrix.platform }}-${{ hashFiles('engine/**', 'scripts/fetch_frameworks.sh') }}
+      # Compiled crates, so that a change to the host files does not mean an hour of Rust again.
+      - if: steps.built.outputs.cache-hit != 'true'
+        id: crates
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            build/engine-work/target
+            build/engine-work/source
+          key: crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
+          restore-keys: |
+            crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-
+            crates-${{ matrix.platform }}-
+      - if: steps.built.outputs.cache-hit != 'true'
+        name: Build the engine
+        run: |
+          sysctl -n hw.ncpu hw.memsize; xcodebuild -version
+          bash scripts/fetch_frameworks.sh
+          bash engine/build.sh ${{ matrix.platform }}
+      - if: always() && steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/engine-work/target
+            build/engine-work/source
+          key: crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.platform }}
+          path: build/engine/${{ matrix.platform }}
+          retention-days: 7
