@@ -9,3 +9,4 @@ _codexdev_curl_main
 _codexdev_node_main
 _codexdev_text_main
 _codexdev_bash_main
+_codexdev_tr_main

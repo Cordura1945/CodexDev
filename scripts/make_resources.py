@@ -7,7 +7,7 @@ out = root / "build/resources"
 # framework: {function: names}. The names are what a person or Codex types.
 COMMANDS = {
     "text": {"cat_main": "cat", "diff_main": "diff", "ed_main": "ed", "grep_main": "grep egrep fgrep", "head_main": "head", "md5_main": "md5 sha1 sha256",
-             "sed_main": "sed", "sort_main": "sort", "tail_main": "tail", "tr_main": "tr", "uniq_main": "uniq", "wc_main": "wc"},
+             "sed_main": "sed", "sort_main": "sort", "tail_main": "tail", "uniq_main": "uniq", "wc_main": "wc"},
     "files": {"base64_main": "base64", "chflags_main": "chflags", "chksum_main": "cksum sum", "chmod_main": "chmod", "compress_main": "compress uncompress",
               "cp_main": "cp", "df_main": "df", "du_main": "du", "gzip_main": "gzip gunzip", "less_main": "less more", "ln_main": "ln link", "ls_main": "ls",
               "mkdir_main": "mkdir", "mv_main": "mv", "rm_main": "rm unlink", "rmdir_main": "rmdir", "stat_main": "stat readlink", "touch_main": "touch"},
@@ -15,7 +15,7 @@ COMMANDS = {
               "find_main": "find", "id_main": "id whoami", "printenv_main": "printenv", "pwd_main": "pwd", "realpath_main": "realpath", "setenv_main": "setenv",
               "sleep_main": "sleep", "stty_main": "stty", "tee_main": "tee", "uname_main": "uname", "unsetenv_main": "unsetenv", "w_main": "uptime", "xargs_main": "xargs"},
     "awk": {"awk_main": "awk"}, "tar": {"tar_main": "tar"}, "dash": {"main": "dash"}, "rg": {"rg_ios_main": "rg"},
-    "CodexCore": {"codexdev_curl_main": "curl", "codexdev_node_main": "node", "codexdev_bash_main": "bash zsh",
+    "CodexCore": {"codexdev_curl_main": "curl", "codexdev_node_main": "node", "codexdev_bash_main": "bash zsh", "codexdev_tr_main": "tr",
                   "codexdev_text_main": "cut seq nl paste mktemp tac cmp comm sha256sum shasum which tree"},
     "GitCore": {"codexdev_git_main": "git"},
     "SELF": {"cd_main": "cd chdir", "sh_main": "sh", "alias_main": "alias", "unalias_main": "unalias"},

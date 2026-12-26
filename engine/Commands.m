@@ -1,5 +1,6 @@
 // Command-line programs that ios_system's frameworks lack, written for CodexDEV (GPL-3.0-or-later).
 // Each runs on a thread of the app: output goes to thread_stdout, never to the process's stdout, and nothing calls exit().
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -16,6 +17,7 @@
 
 extern int ios_execv(const char *, char *const[]);
 extern int ios_pidStatus(pid_t);
+extern void ios_storeCommandStatus(int);
 
 static NSString *text(const char *s) { return s ? ([NSString stringWithUTF8String:s] ?: @"") : @""; }
 static NSString *cwd_path(NSString *path) {
@@ -61,6 +63,24 @@ int codexdev_bash_main(int argc, char **argv) {
     int status = ios_pidStatus(pid);
     ios_releaseThreadId(pid);
     free(args);
+    return status;
+}
+
+// MARK: tr
+
+static void close_library(void *library) { dlclose(library); }
+
+// The packaged tr leaves a translation with pthread_exit(0), which records no status, so the shell would see 130
+// ("cancelled"). Success is recorded in advance; an error or a cancellation overwrites it.
+int codexdev_tr_main(int argc, char **argv) {
+    void *library = dlopen([NSBundle.mainBundle.privateFrameworksPath stringByAppendingPathComponent:@"text.framework/text"].fileSystemRepresentation, RTLD_NOW | RTLD_LOCAL);
+    int (*tr)(int, char **) = library ? (int (*)(int, char **))dlsym(library, "tr_main") : NULL;
+    if (!tr) { fprintf(thread_stderr, "tr: %s\n", dlerror() ?: "not available"); if (library) dlclose(library); return 127; }
+    int status = 0;
+    pthread_cleanup_push(close_library, library); // also runs on pthread_exit; tr's variables start fresh next time
+    ios_storeCommandStatus(0);
+    status = tr(argc, argv);
+    pthread_cleanup_pop(1);
     return status;
 }
 
