@@ -42,11 +42,12 @@ jobs:
       - uses: ./.github/actions/engine
         with: { platform: simulator }
       - name: Build the app
+        id: app
         run: bash scripts/build_app.sh simulator
       - name: Codex starts and works through requests
         run: bash scripts/function_test.sh build/derived/Build/Products/Debug-iphonesimulator/CodexDEV.app
       - name: A walk through the app
-        if: success() || failure()
+        if: always() && steps.app.outcome == 'success'
         run: bash scripts/ui_test.sh
         env: { SHOTS_IN_LOG: "1" }
       - if: always()

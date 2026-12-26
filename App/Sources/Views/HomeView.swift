@@ -191,7 +191,7 @@ struct NewProject: View {
     @FocusState private var focused: Bool
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 Section { TextField("Name", text: $name).focused($focused).autocorrectionDisabled().accessibilityIdentifier("name") }
                 Section { Toggle("Git-Repository anlegen", isOn: $git) } footer: { Text("Empfohlen: So kannst du Änderungen von Codex ansehen und zurücknehmen.") }
             }
@@ -218,7 +218,7 @@ struct CloneProject: View {
     @State private var problem: String?
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 Section { TextField("name/projekt oder https-Adresse", text: $address).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL).accessibilityIdentifier("address") }
                 footer: { Text(bench.settings.hasGitToken ? "Dein Zugang für \(bench.settings.gitHost) wird benutzt." : "Für private Repositorys trägst du in den Einstellungen unter Git einen Zugang ein.") }
                 Section { TextField("Ordnername (freiwillig)", text: $name).autocorrectionDisabled() }

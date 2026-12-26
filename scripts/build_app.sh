@@ -15,8 +15,8 @@ device) sdk=iphoneos destination='generic/platform=iOS' configuration=Release ;;
 esac
 log=build/xcodebuild-$platform.log
 if ! xcodebuild -project App/CodexDEV.xcodeproj -scheme CodexDEV -sdk $sdk -destination "$destination" -configuration $configuration \
-  -derivedDataPath build/derived build >"$log" 2>&1; then
-  grep -E 'error:|fatal|Undefined|ld: ' "$log" | sort -u | head -60
+  -derivedDataPath build/derived -IDEBuildingContinueBuildingAfterErrors=YES build >"$log" 2>&1; then
+  grep -A 6 -E 'error:|fatal|Undefined|ld: ' "$log" | awk '!seen[$0]++' | head -200
   tail -20 "$log"
   exit 1
 fi
