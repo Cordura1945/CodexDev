@@ -12,8 +12,8 @@ concurrency:
   # The latest state counts; finished crates are cached all the same.
   cancel-in-progress: false
 jobs:
-  git-tests:
-    name: Git, against the real git (Linux)
+  linux:
+    name: Logic and Git (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -21,6 +21,7 @@ jobs:
         with: { persist-credentials: false }
       - run: cargo test --manifest-path engine/git/Cargo.toml
         env: { CODEXDEV_ONLINE: "1" }
+      - run: bash scripts/logic_test.sh
 
   simulator:
     name: Function test (simulator)
