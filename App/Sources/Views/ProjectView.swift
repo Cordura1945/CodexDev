@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ProjectView: View {
     enum Tab: String, CaseIterable { case codex = "Codex", files = "Dateien", git = "Git", build = "Bauen", terminal = "Terminal"
-        var symbol: String { switch self { case .codex: "chevron.right"; case .files: "folder"; case .git: "arrow.triangle.branch"; case .build: "hammer"; case .terminal: "terminal" } }
+        var symbol: String { switch self { case .codex: "bubble.left"; case .files: "folder"; case .git: "arrow.triangle.branch"; case .build: "hammer"; case .terminal: "terminal" } }
     }
     let project: Project
     @State var session: ChatSession
@@ -10,30 +10,17 @@ struct ProjectView: View {
     @State private var tab = Tab.codex
     @State private var history = false
     @State private var agents = false
+    @State private var settings = false
+    @State private var options = false
+    @State private var menu = false
     @State private var revision = 0
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(Tab.allCases, id: \.self) { one in
-                    Button { tab = one } label: {
-                        VStack(spacing: 6) {
-                            HStack(spacing: 5) {
-                                Text(one.rawValue).font(.subheadline.weight(tab == one ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.75)
-                                if one == .codex, session.running, tab != .codex { LiveDot() }
-                                if one == .codex, session.waiting, tab != .codex { Image(systemName: "hand.raised.fill").imageScale(.small).foregroundStyle(Theme.warning) }
-                            }
-                            .foregroundStyle(tab == one ? Theme.ink : Theme.muted)
-                            Capsule().fill(tab == one ? Theme.accent : .clear).frame(height: 3).padding(.horizontal, 10)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .bottom).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityAddTraits(tab == one ? .isSelected : []).accessibilityIdentifier("tab-\(one.rawValue)")
-                }
-            }
-            Rectangle().fill(Theme.line).frame(height: 1)
+            header
             switch tab {
-            case .codex: ChatView(session: session, project: project) { agents = true }.id(session.id)
+            case .codex: ChatView(session: session, project: project).id(session.id)
             case .files: FilesView(project: project, revision: revision)
             case .git: GitView(project: project, revision: revision)
             case .build: BuildView(builder: bench.builder(project), session: session, revision: revision) { tab = .codex }
@@ -41,24 +28,134 @@ struct ProjectView: View {
             }
         }
         .background(Theme.canvas)
-        .navigationTitle(tab == .codex && !session.title.isEmpty ? session.title : project.name).navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button { session = bench.newSession(in: project); tab = .codex } label: { Image(systemName: "square.and.pencil") }.accessibilityLabel("Neue Sitzung")
-                Menu {
-                    Button { history = true } label: { Label("Sitzungen", systemImage: "clock.arrow.circlepath") }
-                    Button { agents = true } label: { Label("AGENTS.md", systemImage: "doc.badge.gearshape") }
-                } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("Mehr").accessibilityIdentifier("more")
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .overlay { drawer }
         // Codex or the terminal has done something: files and Git look again.
         .onChange(of: session.entries.filter { $0.phase != .running }.count) { revision += 1 }
         .onChange(of: session.running) { revision += 1 }
         .onChange(of: bench.terminal(project).running) { revision += 1 }
         .sheet(isPresented: $history) { SessionList(project: project) { session = $0; tab = .codex } }
+        .sheet(isPresented: $settings) { SettingsView() }
+        .sheet(isPresented: $options) { SessionOptions(session: session) }
         .sheet(isPresented: $agents, onDismiss: { revision += 1 }) {
             AgentsEditor(url: project.agentsFile, title: "AGENTS.md", note: "Hinweise für Codex in diesem Projekt: Aufbau, Stil, Befehle, Grenzen. Codex liest sie zu Beginn jeder Sitzung.")
         }
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Button { show(true) } label: {
+                Image(systemName: "line.3.horizontal").font(.title2).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle())
+                    .overlay(alignment: .topTrailing) { if tab != .codex, session.waiting { Circle().fill(Theme.warning).frame(width: 9, height: 9).offset(x: -6, y: 8) } }
+            }.accessibilityLabel(tab != .codex && session.waiting ? "Menü, Codex wartet auf dich" : "Menü").accessibilityIdentifier("menu")
+            Spacer(minLength: 0)
+            if tab == .codex {
+                Button { options = true } label: {
+                    VStack(spacing: 1) {
+                        Text(session.title.isEmpty ? project.name : session.title).font(.headline).foregroundStyle(Theme.ink)
+                        HStack(spacing: 4) { Text(bench.modelName(session)); Image(systemName: "chevron.down").imageScale(.small) }.font(.subheadline).foregroundStyle(Theme.muted)
+                    }.lineLimit(1).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityHint("Modell und Sitzung einstellen").accessibilityIdentifier("title")
+            } else {
+                VStack(spacing: 1) { Text(tab.rawValue).font(.headline).foregroundStyle(Theme.ink); Text(project.name).font(.subheadline).foregroundStyle(Theme.muted) }.lineLimit(1).accessibilityElement(children: .combine)
+            }
+            Spacer(minLength: 0)
+            Button { if tab == .codex { session = bench.newSession(in: project) } else { tab = .codex } } label: {
+                Image(systemName: tab == .codex ? "square.and.pencil" : "bubble.left").font(.title3).foregroundStyle(Theme.ink).frame(width: 44, height: 44).contentShape(Rectangle())
+                    .overlay(alignment: .bottom) { if tab != .codex, session.running { LiveDot() } }
+            }.accessibilityLabel(tab == .codex ? "Neue Sitzung" : "Zum Chat").accessibilityIdentifier("right")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 4)
+    }
+
+    // MARK: Menu
+
+    private func show(_ open: Bool) { withAnimation(.snappy(duration: 0.25)) { menu = open } }
+
+    private var drawer: some View {
+        GeometryReader { space in
+            ZStack(alignment: .leading) {
+                if menu {
+                    Color.black.opacity(0.45).ignoresSafeArea().onTapGesture { show(false) }.transition(.opacity)
+                        .accessibilityLabel("Menü schließen").accessibilityAddTraits(.isButton)
+                    ProjectMenu(project: project, tab: tab, session: session,
+                                pick: { tab = $0; show(false) }, open: { session = $0; tab = .codex; show(false) },
+                                action: { what in
+                                    show(false)
+                                    switch what { case .projects: dismiss(); case .sessions: history = true; case .agents: agents = true; case .settings: settings = true }
+                                })
+                        .frame(width: min(340, space.size.width * 0.84)).frame(maxHeight: .infinity)
+                        .background(Theme.surface.ignoresSafeArea()).transition(.move(edge: .leading))
+                        .gesture(DragGesture(minimumDistance: 20).onEnded { if $0.translation.width < -50 { show(false) } })
+                } else {
+                    Color.clear.frame(width: 18).contentShape(Rectangle())
+                        .gesture(DragGesture(minimumDistance: 12).onEnded { if $0.translation.width > 40 { show(true) } }).accessibilityHidden(true)
+                }
+            }
+        }
+    }
+}
+
+/// What slides in from the left: the areas of the project and its conversations.
+private struct ProjectMenu: View {
+    enum Action { case projects, sessions, agents, settings }
+    let project: Project
+    let tab: ProjectView.Tab
+    let session: ChatSession
+    let pick: (ProjectView.Tab) -> Void
+    let open: (ChatSession) -> Void
+    let action: (Action) -> Void
+    @Environment(Workbench.self) private var bench
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                PromptMark(size: 38)
+                VStack(alignment: .leading, spacing: 1) { Text(project.name).font(Theme.title(22)).foregroundStyle(Theme.ink).lineLimit(1); Text("CodexDEV").font(.footnote).foregroundStyle(Theme.muted) }
+            }.padding(.horizontal, 18).padding(.vertical, 14)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(ProjectView.Tab.allCases, id: \.self) { one in
+                        row(one.rawValue, one.symbol, chosen: tab == one) { pick(one) } trailing: {
+                            if one == .codex { if session.waiting { Image(systemName: "hand.raised.fill").foregroundStyle(Theme.warning).accessibilityLabel("Wartet auf dich") } else if session.running { LiveDot() } }
+                        }.accessibilityIdentifier("tab-\(one.rawValue)")
+                    }
+                    row("AGENTS.md", "doc.badge.gearshape") { action(.agents) } trailing: {}.accessibilityIdentifier("agentsFile")
+                    let mine = bench.history.filter { $0.project == project.name }
+                    if !mine.isEmpty {
+                        Text("Sitzungen").font(.footnote.weight(.semibold)).foregroundStyle(Theme.muted).padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 4)
+                        ForEach(mine.prefix(8)) { info in
+                            Button { do { open(try bench.session(info)) } catch { problem = error.localizedDescription } } label: {
+                                SessionRow(info: info, showProject: false).padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(info.id == session.threadID && tab == .codex ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }.buttonStyle(.plain)
+                        }
+                        Button("Alle Sitzungen") { action(.sessions) }.font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent).padding(12)
+                    }
+                }.padding(.horizontal, 8)
+            }
+            Rectangle().fill(Theme.line).frame(height: 1)
+            VStack(alignment: .leading, spacing: 2) {
+                row("Alle Projekte", "square.grid.2x2") { action(.projects) } trailing: {}.accessibilityIdentifier("allProjects")
+                row("Einstellungen", "gearshape") { action(.settings) } trailing: {}.accessibilityIdentifier("menuSettings")
+            }.padding(8)
+        }
+        .task { await bench.loadHistory() }
+        .problem($problem)
+    }
+
+    private func row(_ title: String, _ symbol: String, chosen: Bool = false, _ tap: @escaping () -> Void, @ViewBuilder trailing: () -> some View) -> some View {
+        Button(action: tap) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).foregroundStyle(chosen ? Theme.accent : Theme.muted).frame(width: 24)
+                Text(title).font(.body.weight(chosen ? .semibold : .regular)).foregroundStyle(Theme.ink)
+                Spacer(minLength: 0)
+                trailing()
+            }
+            .padding(.horizontal, 12).frame(minHeight: 46)
+            .background(chosen ? Theme.raised : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

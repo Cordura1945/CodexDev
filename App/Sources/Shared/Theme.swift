@@ -13,23 +13,26 @@ extension Color {
     }
 }
 
-/// CodexDEV's look: cool graphite, cobalt for what can be tapped, and lime only for what is running right now.
+/// CodexDEV's look: warm dark brown and paper, cream for text, and copper for what can be tapped.
 enum Theme {
-    static let canvas = Color.adaptive(light: 0xF5F7FB, dark: 0x0D1017)
-    static let surface = Color.adaptive(light: 0xFFFFFF, dark: 0x161B25)
-    static let raised = Color.adaptive(light: 0xE9EDF5, dark: 0x212836)
-    static let code = Color.adaptive(light: 0xF0F3F9, dark: 0x11151E)
-    static let line = Color.adaptive(light: 0xDCE2EC, dark: 0x2A3242)
-    static let ink = Color.adaptive(light: 0x121722, dark: 0xEAF0FA)
-    static let muted = Color.adaptive(light: 0x5B6577, dark: 0x97A3B8)
-    static let accent = Color.adaptive(light: 0x2B55E0, dark: 0x8AABFF)
-    static let onAccent = Color.adaptive(light: 0xFFFFFF, dark: 0x0B1330)
-    /// The cursor in the app icon.
-    static let live = Color.adaptive(light: 0x5F9A00, dark: 0xC4F34A)
-    static let warning = Color.adaptive(light: 0x9A5B00, dark: 0xFFC46B)
-    static let danger = Color.adaptive(light: 0xC4293A, dark: 0xFF8089)
-    static let added = Color.adaptive(light: 0x14783F, dark: 0x67D98F)
+    static let canvas = Color.adaptive(light: 0xF7F2EB, dark: 0x1D1B19)
+    static let surface = Color.adaptive(light: 0xFFFDF9, dark: 0x282523)
+    static let raised = Color.adaptive(light: 0xECE4D9, dark: 0x35312E)
+    static let code = Color.adaptive(light: 0xF2EBE1, dark: 0x171513)
+    static let line = Color.adaptive(light: 0xDFD5C7, dark: 0x413C38)
+    static let ink = Color.adaptive(light: 0x2A201A, dark: 0xF5EEE5)
+    static let muted = Color.adaptive(light: 0x6F6358, dark: 0xA89F96)
+    static let accent = Color.adaptive(light: 0x94501F, dark: 0xE5A273)
+    static let onAccent = Color.adaptive(light: 0xFFFAF4, dark: 0x2B170A)
+    /// The ring of the mark.
+    static let beige = Color.adaptive(light: 0xB89572, dark: 0xE7CDB2)
+    /// Something is running right now.
+    static let live = Color.adaptive(light: 0xC06A2C, dark: 0xF0AE7C)
+    static let warning = Color.adaptive(light: 0x8A5A00, dark: 0xF2C66D)
+    static let danger = Color.adaptive(light: 0xB3312C, dark: 0xFF9087)
+    static let added = Color.adaptive(light: 0x3F7332, dark: 0x9BCF86)
 
+    static func title(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .serif) }
     static let mono = Font.system(.footnote, design: .monospaced)
 }
 
@@ -41,24 +44,44 @@ extension View {
     }
 }
 
-/// The prompt mark from the app icon, drawn so that it stays sharp and follows light and dark.
+/// The outline of eight overlapping circles, as in the app icon (scripts/make_icon.py).
+struct WaveRing: Shape {
+    func path(in rect: CGRect) -> Path {
+        let d = 0.64, r = 0.36, part = 2 * Double.pi / 8, size = min(rect.width, rect.height) / 2
+        return Path { p in
+            for i in 0..<360 {
+                let angle = Double(i) * .pi / 180
+                let a = (angle + part / 2).truncatingRemainder(dividingBy: part) - part / 2
+                let radius = (d * cos(a) + (r * r - pow(d * sin(a), 2)).squareRoot()) * size
+                let turned = angle + 11 * .pi / 180
+                let point = CGPoint(x: rect.midX + radius * cos(turned), y: rect.midY + radius * sin(turned))
+                if i == 0 { p.move(to: point) } else { p.addLine(to: point) }
+            }
+            p.closeSubpath()
+        }
+    }
+}
+
+/// The mark from the app icon, drawn so that it stays sharp and follows light and dark.
 struct PromptMark: View {
     var size: CGFloat = 28
     var blinking = false
     @State private var off = false
     @Environment(\.accessibilityReduceMotion) private var still
     var body: some View {
-        HStack(alignment: .bottom, spacing: size * 0.1) {
+        let copper = LinearGradient(colors: [Color(uiColor: UIColor(hex: 0xEDA873)), Color(uiColor: UIColor(hex: 0xA95F32))], startPoint: .top, endPoint: .bottom)
+        let beige = LinearGradient(colors: [Theme.beige, Theme.beige.opacity(0.82)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        ZStack {
+            WaveRing().stroke(beige, style: StrokeStyle(lineWidth: size * 0.075, lineCap: .round, lineJoin: .round)).padding(size * 0.04)
             Path { p in
-                p.move(to: CGPoint(x: 0, y: 0))
-                p.addLine(to: CGPoint(x: size * 0.42, y: size * 0.4))
-                p.addLine(to: CGPoint(x: 0, y: size * 0.8))
-            }
-            .stroke(Theme.accent, style: StrokeStyle(lineWidth: size * 0.17, lineCap: .round, lineJoin: .round))
-            .frame(width: size * 0.42, height: size * 0.8)
-            Capsule().fill(Theme.live).frame(width: size * 0.42, height: size * 0.17).opacity(off ? 0.15 : 1)
+                p.move(to: CGPoint(x: size * 0.345, y: size * 0.36))
+                p.addLine(to: CGPoint(x: size * 0.475, y: size * 0.5))
+                p.addLine(to: CGPoint(x: size * 0.345, y: size * 0.64))
+            }.stroke(copper, style: StrokeStyle(lineWidth: size * 0.08, lineCap: .round, lineJoin: .round))
+            Capsule().fill(copper).frame(width: size * 0.21, height: size * 0.07).position(x: size * 0.645, y: size * 0.625).opacity(off ? 0.2 : 1)
         }
-        .padding(size * 0.09)
+        .frame(width: size, height: size)
+        .shadow(color: .black.opacity(0.35), radius: size * 0.03, y: size * 0.025)
         .onAppear {
             guard blinking, !still else { return }
             withAnimation(.easeInOut(duration: 0.6).repeatForever()) { off = true }

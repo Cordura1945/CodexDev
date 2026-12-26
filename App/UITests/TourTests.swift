@@ -35,6 +35,13 @@ final class TourTests: XCTestCase {
     }
     private func text(_ part: String) -> XCUIElement { app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
 
+    /// Something in the menu at the left.
+    private func go(_ id: String) {
+        wait(app.buttons["menu"]).tap()
+        wait(app.buttons[id]).tap()
+        Thread.sleep(forTimeInterval: 0.4)
+    }
+
     func testTour() {
         launch(["-fresh"])
         wait(app.buttons["signIn"])
@@ -68,8 +75,10 @@ final class TourTests: XCTestCase {
         picture("05b-unterschiede")
         app.buttons["Fertig"].firstMatch.tap()
 
-        app.buttons["more"].tap()
-        wait(app.buttons["AGENTS.md"].firstMatch).tap()
+        wait(app.buttons["menu"]).tap()
+        wait(app.buttons["agentsFile"])
+        picture("05a-menue")
+        app.buttons["agentsFile"].tap()
         let agents = wait(app.textViews["agents"])
         agents.tap()
         agents.typeText("# Wetterseite\n\nAntworte kurz.")
@@ -81,7 +90,7 @@ final class TourTests: XCTestCase {
         picture("06-modelle")
         app.buttons["Fertig"].tap()
 
-        app.buttons["tab-Dateien"].tap()
+        go("tab-Dateien")
         wait(app.staticTexts["AGENTS.md"])
         picture("06b-dateien")
         wait(app.staticTexts["hallo.txt"]).tap()
@@ -89,7 +98,7 @@ final class TourTests: XCTestCase {
         picture("07-editor")
         app.buttons["Schließen"].tap()
 
-        app.buttons["tab-Git"].tap()
+        go("tab-Git")
         wait(app.buttons["stageAll"])
         picture("08-git")
         app.buttons["stageAll"].tap()
@@ -101,18 +110,19 @@ final class TourTests: XCTestCase {
         wait(app.alerts.firstMatch)
         app.alerts.buttons["OK"].firstMatch.tap()
 
-        app.buttons["tab-Terminal"].tap()
+        go("tab-Terminal")
         let command = wait(app.textFields["command"])
         command.tap()
         command.typeText("git config --global user.name Test && git config --global user.email test@example.com && git commit -qm Start && git log --oneline | wc -l && ls\n")
         wait(text("hallo.txt"))
         picture("09-terminal")
 
-        app.buttons["tab-Git"].tap()
+        go("tab-Git")
         wait(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Start'")).firstMatch)
         picture("10-git-verlauf")
 
         // A no is a no: the file of this second conversation stays away.
+        go("tab-Codex")
         app.buttons["Neue Sitzung"].tap()
         let second = wait(app.descendants(matching: .any)["composer"].firstMatch)
         second.tap()
@@ -125,7 +135,7 @@ final class TourTests: XCTestCase {
         wait(text("Änderung abgelehnt"), 60)
         picture("10b-abgelehnt")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        go("allProjects")
         wait(app.buttons["project-Wetterseite"])
         wait(text("Teste die Werkzeuge"))
         picture("11-start")
@@ -140,10 +150,11 @@ final class TourTests: XCTestCase {
 
         // A new start: signed in still, and the conversation is there again.
         launch(["-AppleInterfaceStyle", "Dark", "-appearance", "dark"])
+        wait(app.buttons["project-Wetterseite"], 60)
         wait(text("Teste die Werkzeuge"), 60).tap()
         wait(text("codexdev-42"), 60)
         picture("13-fortgesetzt-dunkel")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        go("allProjects")
         wait(app.buttons["project-Wetterseite"])
         picture("14-start-dunkel")
     }
@@ -159,13 +170,13 @@ final class TourTests: XCTestCase {
         name.typeText("Rechner")
         app.buttons["create"].tap()
         wait(app.descendants(matching: .any)["composer"].firstMatch)
-        app.buttons["tab-Terminal"].tap()
+        go("tab-Terminal")
         let command = wait(app.textFields["command"])
         command.tap()
         command.typeText("git config --global user.name Test && git config --global user.email test@example.com && echo gemacht\n")
         wait(app.staticTexts["gemacht"])
 
-        app.buttons["tab-Bauen"].tap()
+        go("tab-Bauen")
         wait(app.buttons["kind-windows"])
         picture("20-bauen")
         app.buttons["kind-windows"].tap()
@@ -192,7 +203,7 @@ final class TourTests: XCTestCase {
         app.buttons["approve"].tap()
         wait(text("codexdev-42"), 60)
 
-        app.buttons["tab-Bauen"].tap()
+        go("tab-Bauen")
         wait(app.buttons["build"]).tap()
         wait(app.buttons["Senden und bauen"].firstMatch).tap()
         wait(app.buttons["fetch"], 90)
@@ -200,7 +211,7 @@ final class TourTests: XCTestCase {
         app.buttons["fetch"].tap()
         wait(app.buttons["result-Rechner.exe"], 30)
         picture("27-datei")
-        app.buttons["tab-Git"].tap()
+        go("tab-Git")
         wait(text("Alles festgehalten"))
     }
 }

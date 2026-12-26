@@ -3,7 +3,6 @@ import SwiftUI
 struct ChatView: View {
     let session: ChatSession
     let project: Project
-    var editAgents: () -> Void
     @Environment(Workbench.self) private var bench
     @State private var problem: String?
     @State private var atEnd = true
@@ -43,11 +42,12 @@ struct ChatView: View {
                 if !session.plan.isEmpty, session.running { PlanView(steps: session.plan) }
                 if let approval = session.approvals.first { ApprovalCard(approval: approval, more: session.approvals.count - 1, session: session).id(approval.id) }
                 if let question = session.questions.first { QuestionCard(question: question, session: session).id(question.id) }
+                if session.entries.isEmpty, !loading, session.draft.isEmpty { suggestions }
                 Composer(session: session, project: project)
             }
             .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 8)
             .frame(maxWidth: 784).frame(maxWidth: .infinity)
-            .background(Theme.canvas.shadow(.drop(color: .black.opacity(0.08), radius: 8, y: -2)))
+            .background(Theme.canvas)
         }
         .background(Theme.canvas)
         .sensoryFeedback(.warning, trigger: session.waiting) { _, now in now }
@@ -70,37 +70,30 @@ struct ChatView: View {
     }
 
     private var start: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PromptMark(size: 40).padding(.top, 24)
-            Text("Was soll Codex in „\(project.name)“ tun?").font(.title2.weight(.bold)).foregroundStyle(Theme.ink)
-            VStack(spacing: 10) {
+        VStack(spacing: 10) {
+            PromptMark(size: 116).padding(.bottom, 8)
+            Text(Self.greeting(Calendar.current.component(.hour, from: Date()))).font(Theme.title(34)).foregroundStyle(Theme.ink)
+            Text("Wie kann ich dir heute helfen?").font(.system(size: 19, design: .serif)).foregroundStyle(Theme.muted)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity).containerRelativeFrame(.vertical) { height, _ in max(260, height * 0.86) }
+    }
+    static func greeting(_ hour: Int) -> String {
+        switch hour { case 5..<11: "Guten Morgen"; case 11..<18: "Guten Tag"; case 18..<23: "Guten Abend"; default: "Noch wach" }
+    }
+
+    /// First steps, for a conversation that is still empty.
+    private var suggestions: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
                 suggestion("Projekt erklären", "text.magnifyingglass", "Lies dieses Projekt und erkläre mir kurz Aufbau, Zweck und die wichtigsten Dateien.")
                 suggestion("Fehler suchen", "ladybug", "Suche in diesem Projekt nach echten Fehlern. Nenne mir die wichtigsten mit Datei und Zeile, ohne etwas zu ändern.")
-                if FileManager.default.fileExists(atPath: project.agentsFile.path) {
-                    card("AGENTS.md bearbeiten", "Diese Hinweise liest Codex bei jeder Sitzung.", "doc.badge.gearshape", editAgents)
-                } else {
-                    suggestion("AGENTS.md anlegen", "doc.badge.plus", Instructions.writeAgents)
-                }
+                if !FileManager.default.fileExists(atPath: project.agentsFile.path) { suggestion("AGENTS.md anlegen", "doc.badge.plus", Instructions.writeAgents) }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func suggestion(_ title: String, _ symbol: String, _ prompt: String) -> some View {
-        card(title, prompt, symbol) { attempt($problem) { try await bench.send(prompt, files: [], to: session) } }
-    }
-    private func card(_ title: String, _ detail: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text(detail).font(.footnote).foregroundStyle(Theme.muted).lineLimit(2).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-            }
-            .card(12).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).disabled(session.running)
+        Button { attempt($problem) { try await bench.send(prompt, files: [], to: session) } } label: { Chip(text: title, symbol: symbol, tint: Theme.ink) }.disabled(session.running || session.sending)
     }
 }
 

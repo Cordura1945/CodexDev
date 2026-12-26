@@ -19,9 +19,9 @@ struct WelcomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                PromptMark(size: 64, blinking: true).padding(.top, 56)
+                PromptMark(size: 104, blinking: true).padding(.top, 48)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("CodexDEV").font(.system(size: 38, weight: .heavy)).foregroundStyle(Theme.ink)
+                    Text("CodexDEV").font(Theme.title(40)).foregroundStyle(Theme.ink)
                     Text("Der Coding-Agent Codex, direkt auf deinem iPhone.").font(.title3).foregroundStyle(Theme.muted)
                 }
                 VStack(alignment: .leading, spacing: 16) {
@@ -69,6 +69,9 @@ struct Place: Hashable {
 }
 
 struct HomeView: View {
+    /// The project that was open last. The app starts in its chat.
+    @AppStorage("lastProject") private var last = ""
+    @State private var started = false
     @Environment(Workbench.self) private var bench
     @State private var path: [Place] = []
     @State private var settings = false
@@ -132,8 +135,13 @@ struct HomeView: View {
             }
             .refreshable { bench.reloadProjects(); await bench.loadHistory() }
         }
-        .task { bench.reloadProjects(); await bench.loadHistory() }
-        .onChange(of: path) { if path.isEmpty { bench.reloadProjects(); Task { await bench.loadHistory() } } }
+        .task {
+            bench.reloadProjects()
+            if !started, path.isEmpty, let project = bench.projects.first(where: { $0.name == last }) { enter(project) }
+            started = true
+            await bench.loadHistory()
+        }
+        .onChange(of: path) { last = path.first?.project.name ?? ""; if path.isEmpty { bench.reloadProjects(); Task { await bench.loadHistory() } } }
         .sheet(isPresented: $settings) { SettingsView() }
         .sheet(isPresented: $creating) { NewProject { enter($0) } }
         .sheet(isPresented: $cloning) { CloneProject { enter($0) } }

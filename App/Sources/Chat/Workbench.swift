@@ -86,6 +86,8 @@ final class Workbench {
         try await task.value
     }
 
+    func modelName(_ session: ChatSession) -> String { models.first { $0.id == session.model }?.name ?? session.model }
+
     /// What this account may use, in Codex's order. Without the account's list: everything Codex knows.
     var usableModels: [ModelChoice] {
         let allowed = Set(account.models.map(\.slug))

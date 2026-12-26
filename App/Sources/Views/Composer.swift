@@ -30,19 +30,21 @@ struct Composer: View {
                     }
                 }
             }
-            TextField(session.running ? "Codex etwas ergänzen" : "Nachricht an Codex", text: $session.draft, axis: .vertical)
-                .lineLimit(1...8).font(.system(size: 16)).focused($focused).padding(.horizontal, 4).padding(.top, 6)
+            TextField(session.running ? "Codex etwas ergänzen" : "Schreib CodexDEV eine Nachricht …", text: $session.draft, axis: .vertical)
+                .lineLimit(1...8).font(.system(size: 17)).focused($focused).padding(.horizontal, 4).padding(.top, 6)
                 .accessibilityIdentifier("composer")
             HStack(spacing: 8) {
                 Menu {
                     Button { pickPhotos = true } label: { Label("Fotos", systemImage: "photo") }
                     Button { pickFiles = true } label: { Label("Dateien", systemImage: "folder") }
                     Button { pickProject = true } label: { Label("Datei aus dem Projekt nennen", systemImage: "at") }
-                } label: { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 36, height: 36).background(Theme.raised, in: Circle()) }
+                } label: { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 40, height: 40).overlay(Circle().strokeBorder(Theme.line, lineWidth: 1)) }
                     .accessibilityLabel("Anhang hinzufügen")
-                Button { options = true } label: { Chip(text: modelName, symbol: "cpu") }.accessibilityLabel("Modell: \(modelName)").accessibilityIdentifier("options")
                 Button { options = true } label: { Chip(text: session.mode == .ask ? "Fragt" : "Selbstständig", symbol: session.mode == .ask ? "hand.raised" : "bolt", tint: session.mode == .ask ? Theme.muted : Theme.warning) }
                 Spacer(minLength: 0)
+                Button { options = true } label: {
+                    HStack(spacing: 5) { Text(bench.modelName(session)).lineLimit(1); Image(systemName: "chevron.down").imageScale(.small) }.font(.subheadline).foregroundStyle(Theme.muted).frame(minHeight: 40).contentShape(Rectangle())
+                }.accessibilityLabel("Modell: \(bench.modelName(session))").accessibilityIdentifier("options")
                 if session.running, session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, files.isEmpty {
                     Button { Task { await session.stop() } } label: { round("stop.fill", Theme.danger) }.disabled(session.stopping || session.turnID == nil).accessibilityLabel("Anhalten")
                 } else {
@@ -50,9 +52,9 @@ struct Composer: View {
                 }
             }
         }
-        .padding(10)
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(focused ? Theme.accent.opacity(0.6) : Theme.line, lineWidth: 1))
+        .padding(12)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(focused ? Theme.accent.opacity(0.6) : Theme.line, lineWidth: 1))
         .photosPicker(isPresented: $pickPhotos, selection: $photos, maxSelectionCount: 6, matching: .images)
         .onChange(of: photos) { _, items in
             guard !items.isEmpty else { return }
@@ -68,9 +70,8 @@ struct Composer: View {
     }
 
     private func round(_ symbol: String, _ color: Color) -> some View {
-        Image(systemName: symbol).font(.body.weight(.bold)).foregroundStyle(Theme.onAccent).frame(width: 36, height: 36).background(color, in: Circle())
+        Image(systemName: symbol).font(.body.weight(.bold)).foregroundStyle(Theme.onAccent).frame(width: 40, height: 40).background(color, in: Circle())
     }
-    private var modelName: String { bench.models.first { $0.id == session.model }?.name ?? session.model }
     private var canSend: Bool { !session.sending && !session.stopping && (!session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty) }
 
     private func send() {
