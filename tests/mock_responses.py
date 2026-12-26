@@ -33,8 +33,9 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK: return self.reply(200, LOG)
         if self.path.startswith("/v1/models"):
             return self.reply(200, {"models": [
-                {"slug": "gpt-mock", "display_name": "GPT Mock", "visibility": "list"},
-                {"slug": "gpt-mock-mini", "display_name": "GPT Mock mini", "visibility": "list"}]})
+                {"slug": "gpt-5.5", "display_name": "GPT-5.5", "visibility": "list"},
+                {"slug": "gpt-6.1-sol", "display_name": "GPT-6.1 Sol", "visibility": "list"},
+                {"slug": "gpt-hidden", "display_name": "Hidden", "visibility": "hide"}]})
         self.reply(404, {"error": {"message": "not found"}})
 
     def do_POST(self):

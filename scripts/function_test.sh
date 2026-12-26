@@ -11,10 +11,11 @@ found=[(r,x["udid"]) for r in sorted(d,reverse=True) if "iOS" in r for x in d[r]
 print(found[0][1])')}
 xcrun simctl bootstatus "$device" -b >/dev/null
 python3 "$root/tests/mock_responses.py" --port "$port" & server=$!
-trap 'kill $server' EXIT
+python3 "$root/tests/mock_oauth.py" --port $((port + 1)) & oauth=$!
+trap 'kill $server $oauth' EXIT
 xcrun simctl install "$device" "$app"
 data=$(xcrun simctl get_app_container "$device" $bundle data)
-xcrun simctl launch --terminate-running-process --stderr="$root/build/selftest.stderr" "$device" $bundle -selftest "http://127.0.0.1:$port/v1"
+xcrun simctl launch --terminate-running-process --stderr="$root/build/selftest.stderr" "$device" $bundle -selftest "http://127.0.0.1:$port/v1" -oauth "http://127.0.0.1:$((port + 1))"
 result=$data/Documents/selftest.json
 for _ in $(seq 300); do
   sleep 1

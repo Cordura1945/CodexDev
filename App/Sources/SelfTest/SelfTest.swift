@@ -5,17 +5,18 @@ import Foundation
 /// The stand-in is tests/mock_responses.py.
 @MainActor
 enum SelfTest {
-    static var endpoint: ModelEndpoint? {
-        let arguments = ProcessInfo.processInfo.arguments
-        guard let i = arguments.firstIndex(of: "-selftest"), i + 1 < arguments.count else { return nil }
-        return ModelEndpoint(baseURL: arguments[i + 1])
+    static var endpoint: ModelEndpoint? { argument("-selftest").map { ModelEndpoint(baseURL: $0) } }
+    private static func argument(_ name: String) -> String? {
+        let all = ProcessInfo.processInfo.arguments
+        guard let i = all.firstIndex(of: name), i + 1 < all.count else { return nil }
+        return all[i + 1]
     }
 
     private static var report: [String: Any] = [:]
     private static var checks: [[String: Any]] = []
     private static let start = Date()
 
-    private static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
+    static func check(_ name: String, _ ok: Bool, _ detail: String = "") {
         checks.append(["name": name, "ok": ok, "detail": detail, "seconds": Date().timeIntervalSince(start)])
         NSLog("SELFTEST %@ %@ %@", ok ? "ok" : "FAILED", name, detail)
         save(done: false)
@@ -50,6 +51,8 @@ enum SelfTest {
 
             AppServer.prepareShell()
             await shell(in: project)
+
+            if let oauth = argument("-oauth") { await SignInTest.run(oauth, models: endpoint, check: check) }
 
             AppServer.setToken("mock-access-token")
             var approvals: [String] = [], text = "", outputs: [String] = [], methods: Set<String> = [], completed: JSON?
@@ -135,7 +138,9 @@ enum SelfTest {
             ("node -e 'console.log([1,2].map(x=>x*2), {a:1})'", "[ 2, 4 ] { a: 1 }"),
             ("printf 'const t=require(\"node:test\"),a=require(\"assert\");t(\"geht\",()=>a.equal(1,1))' > t.js; node --test t.js", "ok 1 - geht"),
             ("printf hallo | shasum -a 256 | cut -c1-8", "d3751d33"), ("which sed >/dev/null && echo da", "da"),
-            ("mktemp -d | grep -c tmp", "1"), ("cat <<EOF\n$((1+1))\nEOF", "2"), ("unbekannt_xyz; echo $?", "127"),
+            ("mktemp -d | grep -c tmp", "1"), ("git init -q && git config user.name T && git config user.email t@example.com && git add a.txt && git commit -qm eins && git log --format=%s", "eins"),
+            ("echo drei >> a.txt; git diff | grep '^+drei'; git status --porcelain a.txt", "+drei\n M a.txt"),
+            ("cat <<EOF\n$((1+1))\nEOF", "2"), ("unbekannt_xyz; echo $?", "127"),
         ]
         for (line, expected) in cases {
             let collected = Collector()

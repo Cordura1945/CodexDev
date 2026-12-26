@@ -1,5 +1,6 @@
 import CodexCore
 import Foundation
+import GitCore
 import Observation
 
 /// Where model requests go. The app itself only ever uses `.chatGPT`; the function test points at a stand-in.
@@ -28,7 +29,8 @@ final class AppServer {
     /// The server asks something, such as an approval, and waits for `respond`.
     @ObservationIgnored var onRequest: (_ id: Any, _ method: String, _ params: JSON) -> Void = { _, _, _ in }
 
-    static let clientName = "codexdev"
+    /// Also the name in the sign-in with ChatGPT: OpenAI asks for the same one in both places.
+    static let clientName = "CodexDEV"
     @ObservationIgnored private var descriptor: Int32 = -1
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var lastID = 0
@@ -43,6 +45,7 @@ final class AppServer {
         guard !shellPrepared, let list = Bundle.main.path(forResource: "commandDictionary", ofType: "plist") else { return }
         shellPrepared = true
         codexdev_prepare_shell(list)
+        codexdev_git_prepare(Folders.documents.path)
     }
 
     /// Codex's own documented settings for signing in with a ChatGPT plan; the token itself is never among them.

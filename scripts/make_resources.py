@@ -17,6 +17,7 @@ COMMANDS = {
     "awk": {"awk_main": "awk"}, "tar": {"tar_main": "tar"}, "dash": {"main": "dash"}, "rg": {"rg_ios_main": "rg"},
     "CodexCore": {"codexdev_curl_main": "curl", "codexdev_node_main": "node", "codexdev_bash_main": "bash zsh",
                   "codexdev_text_main": "cut seq nl paste mktemp tac cmp comm sha256sum shasum which tree"},
+    "GitCore": {"codexdev_git_main": "git"},
     "SELF": {"cd_main": "cd chdir", "sh_main": "sh", "alias_main": "alias", "unalias_main": "unalias"},
 }
 commands = {}

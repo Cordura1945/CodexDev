@@ -8,7 +8,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    CODE_SIGNING_ALLOWED: "NO"
+    # The IPA is signed by whoever installs it. A simulator needs an ad-hoc signature, or it has no keychain.
+    "CODE_SIGNING_ALLOWED[sdk=iphoneos*]": "NO"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     # Only what the engine is built for.
     ARCHS: arm64
@@ -35,7 +38,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         "FRAMEWORK_SEARCH_PATHS[sdk=iphoneos*]": $(SRCROOT)/../build/engine/device
         "FRAMEWORK_SEARCH_PATHS[sdk=iphonesimulator*]": $(SRCROOT)/../build/engine/simulator
-        OTHER_LDFLAGS: -framework CodexCore
+        OTHER_LDFLAGS: -framework CodexCore -framework GitCore
         LD_RUNPATH_SEARCH_PATHS: $(inherited) @executable_path/Frameworks
     info:
       path: Generated/Info.plist
