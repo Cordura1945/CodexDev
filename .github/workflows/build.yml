@@ -8,86 +8,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: build-${{ github.ref }}
+  group: codexdev-${{ github.ref }}
+  # The latest state counts; finished crates are cached all the same.
   cancel-in-progress: false
 jobs:
-  engine:
-    name: Codex (${{ matrix.platform }})
-    runs-on: macos-26
-    timeout-minutes: 300
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [simulator, device]
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - id: built
-        uses: actions/cache@v4
-        with:
-          path: |
-            build/engine/${{ matrix.platform }}/CodexCore.framework
-            build/engine/${{ matrix.platform }}/rg.framework
-          key: codex-${{ matrix.platform }}-${{ hashFiles('engine/*', 'engine/rg/**', 'engine/licenses/**', 'scripts/fetch_frameworks.sh') }}
-      # Compiled crates, so that a change to the host files does not mean an hour of Rust again.
-      - if: steps.built.outputs.cache-hit != 'true'
-        id: crates
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            build/engine-work/target
-            build/engine-work/source
-          key: crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
-          restore-keys: |
-            crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-
-            crates-${{ matrix.platform }}-
-      - if: steps.built.outputs.cache-hit != 'true'
-        name: Build the engine
-        run: |
-          sysctl -n hw.ncpu hw.memsize; xcodebuild -version
-          bash scripts/fetch_frameworks.sh
-          bash engine/build.sh ${{ matrix.platform }}
-      - if: always() && steps.built.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            build/engine-work/target
-            build/engine-work/source
-          key: crates-${{ matrix.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: engine-${{ matrix.platform }}
-          path: build/engine/${{ matrix.platform }}
-          retention-days: 7
-
-  git:
-    name: Git (${{ matrix.platform }})
-    runs-on: macos-26
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [simulator, device]
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - id: built
-        uses: actions/cache@v4
-        with:
-          path: build/engine/${{ matrix.platform }}/GitCore.framework
-          key: git-${{ matrix.platform }}-${{ hashFiles('engine/git/**', 'scripts/fetch_frameworks.sh') }}
-      - if: steps.built.outputs.cache-hit != 'true'
-        run: |
-          bash scripts/fetch_frameworks.sh
-          bash engine/git/build.sh ${{ matrix.platform }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: git-${{ matrix.platform }}
-          path: build/engine/${{ matrix.platform }}/GitCore.framework
-          retention-days: 7
-
   git-tests:
-    name: Git tests (Linux, against the real git)
+    name: Git, against the real git (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -96,30 +22,18 @@ jobs:
       - run: cargo test --manifest-path engine/git/Cargo.toml
         env: { CODEXDEV_ONLINE: "1" }
 
-  function-test:
+  simulator:
     name: Function test (simulator)
-    needs: [engine, git]
-    if: always() && !cancelled()
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - uses: actions/download-artifact@v4
-        with: { name: engine-simulator, path: build/engine/simulator }
-      - uses: actions/download-artifact@v4
-        with: { name: git-simulator, path: build/engine/simulator/GitCore.framework }
+      - uses: ./.github/actions/engine
+        with: { platform: simulator }
       - name: Build the app
-        run: |
-          chmod -R u+rwx build/engine
-          bash scripts/fetch_frameworks.sh
-          python3 scripts/make_resources.py
-          which xcodegen || brew install xcodegen
-          (cd App && xcodegen generate)
-          set -o pipefail
-          xcodebuild -project App/CodexDEV.xcodeproj -scheme CodexDEV -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -configuration Debug -derivedDataPath build/derived build 2>&1 | tee build/xcodebuild.log | grep -E 'error:|warning: unre|BUILD|note: ' | head -60
-      - name: Codex starts and works through a request
+        run: bash scripts/build_app.sh simulator
+      - name: Codex starts and works through requests
         run: bash scripts/function_test.sh build/derived/Build/Products/Debug-iphonesimulator/CodexDEV.app
       - if: always()
         uses: actions/upload-artifact@v4
@@ -130,5 +44,29 @@ jobs:
             build/codex.log
             build/mock-log.json
             build/*.ips
-            build/xcodebuild.log
+            build/xcodebuild-simulator.log
           retention-days: 14
+
+  device:
+    name: iPhone build (unsigned IPA)
+    needs: simulator
+    runs-on: macos-26
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/engine
+        with: { platform: device }
+      - name: Build the app
+        run: bash scripts/build_app.sh device
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CodexDEV-ipa
+          path: build/CodexDEV*.ipa*
+          retention-days: 30
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-log
+          path: build/xcodebuild-device.log
+          retention-days: 7

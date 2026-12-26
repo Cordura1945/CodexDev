@@ -1,0 +1,54 @@
+name: Engine
+description: Codex, ripgrep and Git as frameworks for one platform, from the cache where possible
+inputs:
+  platform: { required: true, description: simulator or device }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash scripts/fetch_frameworks.sh
+    - id: codex
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          build/engine/${{ inputs.platform }}/CodexCore.framework
+          build/engine/${{ inputs.platform }}/rg.framework
+        key: codex-${{ inputs.platform }}-${{ hashFiles('engine/*', 'engine/rg/**', 'engine/licenses/**', 'scripts/fetch_frameworks.sh') }}
+    # Compiled crates, so that a change to the host files does not mean an hour of Rust again.
+    - if: steps.codex.outputs.cache-hit != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          build/engine-work/target
+          build/engine-work/source
+        key: crates-${{ inputs.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
+        restore-keys: |
+          crates-${{ inputs.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-
+          crates-${{ inputs.platform }}-
+    - if: steps.codex.outputs.cache-hit != 'true'
+      id: build
+      shell: bash
+      run: bash engine/build.sh ${{ inputs.platform }}
+    # Saved here, not at the end of the job: a failing test must not cost the build.
+    - if: always() && steps.codex.outputs.cache-hit != 'true' && steps.build.outcome != 'skipped'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          build/engine-work/target
+          build/engine-work/source
+        key: crates-${{ inputs.platform }}-${{ hashFiles('engine/codex-ios.patch') }}-${{ github.run_id }}
+    - if: steps.build.outcome == 'success'
+      uses: actions/cache/save@v4
+      with:
+        path: |
+          build/engine/${{ inputs.platform }}/CodexCore.framework
+          build/engine/${{ inputs.platform }}/rg.framework
+        key: ${{ steps.codex.outputs.cache-primary-key }}
+    - id: git
+      uses: actions/cache@v4
+      with:
+        path: build/engine/${{ inputs.platform }}/GitCore.framework
+        key: git-${{ inputs.platform }}-${{ hashFiles('engine/git/**', 'scripts/fetch_frameworks.sh') }}
+    - if: steps.git.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash engine/git/build.sh ${{ inputs.platform }}
