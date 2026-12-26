@@ -28,7 +28,7 @@ fn real(folder: &Path, args: &str) -> String {
     let home = folder.parent().unwrap().join("home");
     let o = Command::new("git").args(args.split('|')).current_dir(folder).env("HOME", home).env("GIT_CONFIG_NOSYSTEM", "1").env("TZ", "UTC").output().unwrap();
     // Git ends such header lines with a tab when a name has a space; libgit2 does not.
-    String::from_utf8(o.stdout).unwrap().replace("txt\t\n", "txt\n")
+    String::from_utf8(o.stdout).unwrap().replace("txt\t\n", "txt\n").replace("+00:00", "Z") // older versions of Git
 }
 fn same(folder: &Path, args: &str) { assert_eq!(ok(folder, args), real(folder, args), "git {args}"); }
 fn write(folder: &Path, name: &str, text: &str) { let p = folder.join(name); std::fs::create_dir_all(p.parent().unwrap()).unwrap(); std::fs::write(p, text).unwrap(); }

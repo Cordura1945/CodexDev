@@ -1691,10 +1691,10 @@ index 0000000..69119a3
 +tokio = { workspace = true, features = ["rt-multi-thread"] }
 diff --git a/codex-rs/codexdev-embedded/src/lib.rs b/codex-rs/codexdev-embedded/src/lib.rs
 new file mode 100644
-index 0000000..c51d445
+index 0000000..b48be2f
 --- /dev/null
 +++ b/codex-rs/codexdev-embedded/src/lib.rs
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,104 @@
 +//! Runs the upstream Codex app-server inside the CodexDEV app process.
 +//!
 +//! The app-server keeps its documented stdio protocol (newline-delimited JSON-RPC). Only the
@@ -1776,7 +1776,8 @@ index 0000000..c51d445
 +            /*strict_config*/ false,
 +            /*default_analytics_enabled*/ false,
 +            AppServerTransport::Stdio,
-+            SessionSource::Custom("codexdev".to_string()),
++            // What the stand-alone app-server records by default. thread/list leaves out custom names.
++            SessionSource::VSCode,
 +            WebsocketAuthSettings::default(),
 +            AppServerRuntimeOptions {
 +                // Curated plugins need an external Git; the app has none to start.

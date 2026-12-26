@@ -763,7 +763,7 @@ fn date(t: &git2::Time) -> String {
 fn iso(t: &git2::Time) -> String {
     let (y, m, d, h, min, s, _) = civil(t);
     let (sign, o) = zone(t);
-    format!("{y}-{m:02}-{d:02}T{h:02}:{min:02}:{s:02}{sign}{:02}:{:02}", o / 60, o % 60)
+    if o == 0 { format!("{y}-{m:02}-{d:02}T{h:02}:{min:02}:{s:02}Z") } else { format!("{y}-{m:02}-{d:02}T{h:02}:{min:02}:{s:02}{sign}{:02}:{:02}", o / 60, o % 60) }
 }
 fn ago(t: &git2::Time) -> String {
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0);
