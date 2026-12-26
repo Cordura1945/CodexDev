@@ -15,7 +15,7 @@ struct SettingsView: View {
     var body: some View {
         @Bindable var settings = bench.settings
         NavigationStack {
-            Form {
+            List {
                 Section {
                     if bench.account.status == .signedIn {
                         LabeledContent("Angemeldet als", value: bench.account.identity?.email ?? bench.account.identity?.name ?? "ChatGPT")
