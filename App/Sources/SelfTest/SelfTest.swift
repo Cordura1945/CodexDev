@@ -131,7 +131,7 @@ enum SelfTest {
         typealias Status = @convention(c) (Int32) -> Int32
         guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "ios_pidStatus") else { return "?" }
         let status = unsafeBitCast(symbol, to: Status.self)
-        return (1...40).map { "\(status($0))" }.joined(separator: " ")
+        return (1...40).map { "\(status(Int32($0)))" }.joined(separator: " ")
     }
 
     /// The programs Codex relies on, each through the real tool runner.
